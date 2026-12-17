@@ -55,3 +55,11 @@ web/index.html     prototype: scenario picker, phone pay screen, "what the AI se
 
 Who: Paytm users in one city making a first payment to a new payee.
 Measure: the share of high-risk payments the user cancels after the warning, while keeping false alarms on normal payments under a set limit.
+
+## About me
+
+I'm **Preet Parekh**, a cybersecurity student based in Bengaluru who works across AI, software and security. I focus on detection engineering and SOC work: understanding how attackers operate and turning that into detections that catch them early. Kavach applies the same thinking to everyday UPI scams. I speak Hindi and Bengali, which is why the warnings work in both.
+
+- Blog and portfolio: [aex0tic.github.io](https://aex0tic.github.io)
+- GitHub: [@AEX0TIC](https://github.com/AEX0TIC)
+- LinkedIn: [pparekh2004](https://www.linkedin.com/in/pparekh2004)
