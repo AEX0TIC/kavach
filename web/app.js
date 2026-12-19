@@ -510,9 +510,11 @@ $("aPay").addEventListener("click", () => {
         try { window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener,noreferrer"); } catch (e) { /* blocked */ }
         finish(x.doneAsk, x.doneAskP, "wait");
       };
-      const bp = $("bPay"); let s = 10; bp.disabled = true; bp.textContent = fill(x.payIn, {s});
+      // A scammer on the call will coach the victim through the wait, so it is longer then.
+      const bp = $("bPay"); let s = (+device.call || 0) > 0 ? 30 : 10; bp.disabled = true; bp.textContent = fill(x.payIn, {s});
       timer = setInterval(() => { s--; if (s <= 0) { clearInterval(timer); bp.disabled = false; bp.textContent = x.pay; } else bp.textContent = fill(x.payIn, {s}); }, 1000);
     }
+    $("vCoach").textContent = x.coach; $("vCoach").hidden = r.level !== "block";
     $("vHelp").textContent = x.never + " " + x.help;
     $("bCancel").onclick = () => finish(x.doneCancel, x.doneCancelP, "stop");
     $("bPay").onclick = paid;

@@ -213,6 +213,7 @@ svg{width:24px;height:24px;flex:none}
 .verdict.ok .pct{background:var(--green)}
 .verdict p{margin:0;font-size:15px}
 .verdict .kept{font-size:12.5px;color:var(--mute)}
+.coach{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#fff4e2;border-left:4px solid var(--amber);font-weight:650;font-size:14.5px;color:var(--ink)}
 .linkbtn{color:var(--red);font-weight:700;text-decoration:underline;margin-top:14px;min-height:44px;padding:0 12px}
 a.b{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .hp{color:var(--ink);font-size:15px;margin:6px 0 4px}
