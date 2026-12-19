@@ -28,6 +28,7 @@ const device = store.get("device", {call: 0, share: false});   // set from the p
 let MODEL = null, PAYEE = null, DB = {accounts: {}, contacts: {}, qr_names: {}};
 let cur = null;           // {upi, fromQr, name, contact}
 let timer = null, pinDigits = "", pendingMsg = "";
+let helpPay = null;
 let payHist = store.get("history", []);         // newest first: {ref, name, vpa, amt, at, warned, reported}
 const t = () => T[L];
 
@@ -410,11 +411,13 @@ function openScamHelp(p) {
     const when = new Date(p.at).toLocaleString("en-IN", {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"});
     $("hText").value = ["UPI fraud complaint", "Paid to: " + p.name, "UPI ID: " + p.vpa, "Amount: Rs " + inr(p.amt),
       "Date and time: " + when, "UPI reference no.: " + p.ref, "Paid from: Kavach Demo Bank, account ending 4821"].join("\n");
-    if (!p.reported) {
-      p.reported = true; store.set("history", payHist);
-      myReports[p.vpa] = (myReports[p.vpa] || 0) + 1; store.set("reports", myReports);   // also flags the account
-    }
   }
+  // Reporting the account is a separate step the user confirms; opening this sheet reports nothing.
+  helpPay = p;
+  $("hRep").hidden = !p;
+  $("hRepAsk").hidden = true;
+  $("hRepBtn").hidden = !p || p.reported;
+  $("hRepDone").hidden = !p || !p.reported;
   $("hsList").classList.remove("pick"); $("hsHint").hidden = true;
   if ($("sHist").classList.contains("on")) renderHist();
   $("scamHelp").classList.add("on");
@@ -447,6 +450,24 @@ $("hsList").addEventListener("click", (e) => {
   const rep = e.target.closest(".hrep"), li = e.target.closest("li");
   if (rep) openScamHelp(payHist[+rep.dataset.i]);
   else if (li && $("hsList").classList.contains("pick")) openScamHelp(payHist[+li.dataset.i]);
+});
+$("hRepBtn").addEventListener("click", () => {
+  const p = helpPay; if (!p) return;
+  $("hRepQ").textContent = fill(t().repSure, {n: p.name, v: p.vpa});
+  $("hRepBtn").hidden = true; $("hRepAsk").hidden = false;
+  speak($("hRepQ").textContent, L, fill(T.en.repSure, {n: p.name, v: p.vpa}));
+  $("hRepNo").focus();
+});
+$("hRepNo").addEventListener("click", () => { hush(); $("hRepAsk").hidden = true; $("hRepBtn").hidden = false; });
+$("hRepYes").addEventListener("click", () => {
+  const p = helpPay; if (!p) return;
+  hush();
+  if (!p.reported) {
+    p.reported = true; store.set("history", payHist);
+    myReports[p.vpa] = (myReports[p.vpa] || 0) + 1; store.set("reports", myReports);   // flags the account for others
+  }
+  $("hRepAsk").hidden = true; $("hRepDone").hidden = false;
+  if ($("sHist").classList.contains("on")) renderHist();
 });
 $("hClose").addEventListener("click", () => { hush(); $("scamHelp").classList.remove("on"); });
 $("hCopy").addEventListener("click", async () => {

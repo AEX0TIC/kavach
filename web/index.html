@@ -197,6 +197,17 @@
           <a class="b cancel" href="tel:1930" id="hCall" data-t="call1930">Call 1930</a>
           <a class="b soft" href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer" data-t="reportOnline">Report at cybercrime.gov.in</a>
         </div>
+        <div class="hrepbox" id="hRep">
+          <button class="b warnb" id="hRepBtn" type="button" data-t="repAsk">Report this account as a scam</button>
+          <div id="hRepAsk" role="alertdialog" aria-labelledby="hRepQ" hidden>
+            <p class="hp" id="hRepQ"></p>
+            <div class="btns">
+              <button class="b warnb solid" id="hRepYes" type="button" data-t="repYes">Yes, report</button>
+              <button class="b go" id="hRepNo" type="button" data-t="repNo">No</button>
+            </div>
+          </div>
+          <p class="hrepdone" id="hRepDone" role="status" hidden data-t="repDone">Reported. Others will be warned before paying this UPI ID.</p>
+        </div>
         <label class="hl" for="hText" id="hLabel" data-t="complaint">Details for your complaint</label>
         <textarea class="field" id="hText" rows="6" readonly></textarea>
         <div class="btns">

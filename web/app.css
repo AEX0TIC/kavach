@@ -237,6 +237,11 @@ a.b{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .hl{display:block;font-size:13px;color:var(--mute);margin:16px 0 6px}
 #hText{font-size:13px;font-family:ui-monospace,Consolas,monospace;resize:none}
 #scamHelp{z-index:7}
+.hrepbox{margin-top:12px}
+.b.warnb{background:#fdecee;color:#c8102e}
+.b.warnb.solid{background:#c8102e;color:#fff}
+#hRepAsk{margin-top:4px;padding:12px;border-radius:14px;background:#fff5f6;box-shadow:inset 0 0 0 1.5px #f5c2c9}
+.hrepdone{margin:8px 0 0;font-size:14px;font-weight:600;color:#c8102e}
 .done{background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center}
 .tick{width:84px;height:84px;border-radius:50%;background:var(--green);color:#fff;font-size:44px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;animation:pop .35s ease-out}
 .tick.stop{background:var(--red)}.tick.wait{background:var(--amber)}
