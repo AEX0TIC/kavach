@@ -23,7 +23,9 @@ h1{margin:0 0 4px;font-size:30px;color:var(--blue)}
 .card b{display:block;font-size:18px;margin-top:10px}
 .card span{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
 .tag{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px;color:#fff}
-.tag.bad{background:var(--red)}.tag.ok{background:var(--green)}
+.card .tag{display:inline-block;color:#fff}
+.tag.bad{background:var(--red)}.tag.ok{background:var(--green)}.tag.inv{background:#5b6478}
+.dl{display:inline-block;margin-top:8px;font-size:14px}
 .card p{margin:8px 0 0;font-size:14px;text-align:left}
 .foot{margin-top:24px;font-size:14px;color:var(--mute)}
 a{color:var(--blue);font-weight:600}
@@ -33,13 +35,13 @@ a{color:var(--blue);font-weight:600}
 <body>
 <main>
   <h1>Scan these with Kavach</h1>
-  <p class="lead">Open the app on your phone, tap <b>Scan any QR</b>, and point it at a code. These are made-up payees based on reported scam patterns. No money moves.</p>
+  <p class="lead">Open the app on your phone, tap <b>Scan with camera</b> and point it at a code. On a laptop, download a code and drop it on <b>Upload QR</b>. These are demo accounts from Kavach's test database, based on reported scam patterns. No money moves.</p>
   <div class="open">
     <div class="q" id="appQr" role="img" aria-label="QR code to open the Kavach app"></div>
     <div><b>1 · Open the app</b><span id="appUrl"></span></div>
   </div>
   <div class="grid" id="grid"></div>
-  <p class="foot">Any real shop or friend's UPI QR works too: an unknown payee with nothing suspicious goes through without a warning. <a href="./">Back to the app</a></p>
+  <p class="foot">Any real UPI QR works too: an unknown payee with nothing suspicious gets no warning, just an offer to save the contact. <a href="./">Back to the app</a></p>
 </main>
 <script src="upi.js"></script>
 <script src="vendor/qrcode.js"></script>
@@ -48,27 +50,41 @@ a{color:var(--blue);font-weight:600}
 const svg = (text) => { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({cellSize: 4, margin: 2, scalable: true}); };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const CODES = [
-  {bad: true, what: "Fake KYC desk", why: "Official-sounding name on a personal UPI ID, created 4 days ago, scam text in the note.",
-   upi: {vpa: "sbikyc.update@upi", name: "SBI KYC Desk", amount: 10, note: "KYC pending, account will be blocked today. Pay Rs 10 to verify"}},
-  {bad: true, what: "Power-cut threat", why: "Claims to be the electricity office, pays to a phone-number UPI ID, 6 scam reports.",
-   upi: {vpa: "9933221100@upi", name: "Electricity Bill Officer", amount: 1999, note: "Power will be disconnected tonight 9:30 pm. Pay pending bill now"}},
-  {bad: true, what: "Refund trick", why: "Asks you to pay to \"receive\" a refund. 14 scam reports, UPI ID 2 days old.",
-   upi: {vpa: "refund.desk2291@upi", name: "Refund Desk", amount: 4999, note: "Refund Rs 4999. Approve and enter UPI PIN to receive money"}},
-  {bad: true, what: "Task-job deposit", why: "Pay-to-unlock task job, a common I4C-reported scam.",
-   upi: {vpa: "viptask.earn@upi", name: "VIP Task Team", amount: 2000, note: "Deposit Rs 2000 to unlock VIP tasks, earn Rs 3000 daily"}},
-  {bad: false, what: "New tea stall", why: "First payment, new merchant, nothing else wrong: no warning.",
-   upi: {vpa: "chaitapri.blr@paytm", name: "Chai Tapri", merchantCode: "5812"}},
-  {bad: false, what: "Your kirana", why: "Paid 12 times before: trusted, pays straight through.",
-   upi: {vpa: "sharmakirana@upi", name: "Sharma Kirana", merchantCode: "5411"}},
+  {bad: true, what: "Fake KYC desk", why: "QR says SBI KYC Desk, the bank account belongs to a person. UPI ID 4 days old, paid by people from 19 states.",
+   upi: {vpa: "sbikyc.update@ybl", name: "SBI KYC Desk", amount: 10, note: "KYC pending, account will be blocked today. Pay Rs 10 to verify"}},
+  {bad: true, what: "Swapped shop sticker", why: "Looks like Sharma Kirana's QR, but the money goes to someone else's personal account.",
+   upi: {vpa: "sharmakirana.store@axl", name: "Sharma Kirana Store", merchantCode: "5411"}},
+  {bad: true, what: "Refund trick", why: "Asks you to pay to \"receive\" a refund. Paying a QR always sends money out.",
+   upi: {vpa: "refund.desk2291@ibl", name: "Refund Desk", amount: 4999, note: "Refund Rs 4999. Scan and enter UPI PIN to receive money"}},
+  {bad: true, what: "Power-cut threat", why: "Claims to be the electricity office, pays to a phone-number UPI ID with scam reports.",
+   upi: {vpa: "9933221100@axl", name: "Electricity Bill Officer", amount: 1999, note: "Power will be disconnected tonight. Pay pending bill now"}},
+  {bad: true, what: "Investment mentor", why: "A careful mule account: only a few payers, so it gets \"check first\", and a big amount gets stopped.",
+   upi: {vpa: "trading.profits.vip@axl", name: "Stock Market Mentor"}},
+  {bad: false, what: "Your kirana", why: "The real shop QR. Name matches the bank, nothing wrong: no warning, asks to save it.",
+   upi: {vpa: "paytmqr2810050501011ks7@paytm", name: "Sharma Kirana Store", merchantCode: "5411"}},
+  {bad: false, what: "New tea stall", why: "Shop is 6 days old but nothing else is wrong: no warning, asks to save it.",
+   upi: {vpa: "paytmqr1y7xk2m9pq@paytm", name: "Chai Tapri", merchantCode: "5812"}},
+  {bad: false, what: "Saved contact", why: "Mummy is in your contacts: goes straight to the amount screen.",
+   upi: {vpa: "hemlata.shah62@oksbi", name: "Hemlata Shah"}},
+  {bad: null, what: "Not a payment QR", why: "A website link, not a UPI QR. Kavach says \"Invalid QR\" and stops.",
+   raw: "https://example.com/offer", label: "Website link", sub: "example.com/offer"},
 ];
-const appUrl = location.origin + location.pathname.replace(/qr\.html$/, "");
-document.getElementById("appQr").innerHTML = svg(appUrl);
-document.getElementById("appUrl").textContent = appUrl;
-document.getElementById("grid").innerHTML = CODES.map((c, i) => `<div class="card">
-  <div class="q" role="img" aria-label="UPI QR for ${esc(c.upi.name)}">${svg(KavachUpi.makeUpi(c.upi))}</div>
-  <b>${i + 2} · ${esc(c.upi.name)}</b><span>${esc(c.upi.vpa)}${c.upi.amount ? " · ₹" + c.upi.amount.toLocaleString("en-IN") : ""}</span>
-  <span class="tag ${c.bad ? "bad" : "ok"}">${c.bad ? "Scam: " : "Safe: "}${esc(c.what)}</span>
-  <p>${esc(c.why)}</p></div>`).join("");
+const showApp = (url) => { document.getElementById("appQr").innerHTML = svg(url); document.getElementById("appUrl").textContent = url; };
+showApp(location.origin + location.pathname.replace(/qr\.html$/, ""));
+// serve.py tells us the HTTPS address the phone should use (the camera needs HTTPS).
+fetch("__lan").then((r) => r.ok ? r.json() : null).then((j) => { if (j && j.url) showApp(j.url); }).catch(() => {});
+const pngUrl = (text) => { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createDataURL(8, 4); };
+document.getElementById("grid").innerHTML = CODES.map((c, i) => {
+  const text = c.raw || KavachUpi.makeUpi(c.upi), name = c.label || c.upi.name;
+  const sub = c.sub || c.upi.vpa + (c.upi.amount ? " · ₹" + c.upi.amount.toLocaleString("en-IN") : "");
+  const cls = c.bad === null ? "inv" : c.bad ? "bad" : "ok", tag = c.bad === null ? "Invalid: " : c.bad ? "Scam: " : "Safe: ";
+  return `<div class="card">
+  <div class="q" role="img" aria-label="QR for ${esc(name)}">${svg(text)}</div>
+  <b>${i + 2} · ${esc(name)}</b><span>${esc(sub)}</span>
+  <span class="tag ${cls}">${tag}${esc(c.what)}</span>
+  <p>${esc(c.why)}</p>
+  <a class="dl" href="${pngUrl(text)}" download="kavach-qr-${i + 2}.gif">Download image</a></div>`;
+}).join("");
 }
 </script>
 </body>
