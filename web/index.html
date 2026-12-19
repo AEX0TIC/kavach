@@ -138,6 +138,25 @@
     <!-- checking overlay -->
     <div class="layer checking" id="checking" aria-live="polite"><div class="spin" aria-hidden="true"></div><p data-t="checking">Kavach is checking this payment</p></div>
 
+    <!-- UPI PIN (demo: any 4 digits, never stored or sent) -->
+    <div class="layer pin" id="pin" role="dialog" aria-modal="true" aria-labelledby="pinT">
+      <div class="pin-top">
+        <button class="pin-x" id="pinClose" type="button" aria-label="Cancel">✕</button>
+        <div class="pin-bank"><b>Kavach Demo Bank</b><small>Savings ••4821</small></div>
+      </div>
+      <div class="pin-pay"><span id="pinTo"></span><b id="pinAmt"></b></div>
+      <p class="pin-t" id="pinT" data-t="pinEnter">Enter 4-digit UPI PIN</p>
+      <div class="dots" id="pinDots" role="img" aria-label="0 of 4 digits"><i></i><i></i><i></i><i></i></div>
+      <p class="pin-demo" data-t="pinDemo">Demo: type any 4 digits. The PIN is never saved or sent.</p>
+      <div class="keys" id="pinKeys">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="del" aria-label="Delete">⌫</button><button type="button" data-k="0">0</button><button type="button" data-k="ok" class="ok" aria-label="Submit" disabled>✓</button>
+      </div>
+    </div>
+    <div class="layer checking" id="paying" aria-live="polite"><div class="spin" aria-hidden="true"></div><p data-t="pinWait">Processing payment</p></div>
+
     <!-- warning at pay time -->
     <div class="layer sheet" id="sheet" role="alertdialog" aria-modal="true" aria-labelledby="vTitle">
       <div class="card">

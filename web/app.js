@@ -27,7 +27,7 @@ let paidLog = store.get("paid", {});            // vpa -> {n, a, d}
 const device = store.get("device", {call: 0, share: false});   // set from the presenter panel
 let MODEL = null, PAYEE = null, DB = {accounts: {}, contacts: {}, qr_names: {}};
 let cur = null;           // {upi, fromQr, name, contact}
-let timer = null;
+let timer = null, pinDigits = "";
 const t = () => T[L];
 
 // ---------- language ----------
@@ -61,14 +61,15 @@ function show(id, mode = "push") {
 }
 function back() { if (depth > 0) history.back(); else show("sHome", "replace"); }
 function closeLayers() {
-  ["sheet", "settings", "demo", "done", "checking"].forEach((id) => $(id).classList.remove("on"));
+  ["sheet", "settings", "demo", "done", "checking", "pin", "paying"].forEach((id) => $(id).classList.remove("on"));
+  pinDigits = "";
   clearInterval(timer);
 }
 function goHome() {
   closeLayers(); cur = null;
   if (depth > 0) history.go(-depth); else show("sHome", "replace");
 }
-const openLayer = () => ["sheet", "settings", "demo"].find((id) => $(id).classList.contains("on"));
+const openLayer = () => ["sheet", "settings", "demo", "pin"].find((id) => $(id).classList.contains("on"));
 window.addEventListener("popstate", (e) => {
   if (!$("viewer").hidden) { closeViewer(); return; }
   const st = e.state || {s: "sHome", d: 0};
@@ -384,7 +385,48 @@ function finish(title, body, kind, meta) {
   $("done").classList.add("on");
 }
 $("doneHome").addEventListener("click", goHome);
+// ---------- UPI PIN ----------
+// Demo only: any 4 digits go through. The digits live in this variable until
+// submit and are then dropped; they are never stored, logged or sent anywhere.
 function paid() {
+  const x = t();
+  $("sheet").classList.remove("on"); clearInterval(timer);
+  $("pinTo").textContent = fill(x.speakPay, {n: cur.name});
+  $("pinAmt").textContent = "₹" + inr(amountNow());
+  pinDigits = ""; drawPin();
+  $("pin").classList.add("on");
+}
+function drawPin() {
+  [...$("pinDots").children].forEach((d, i) => d.classList.toggle("f", i < pinDigits.length));
+  $("pinDots").setAttribute("aria-label", pinDigits.length + " of 4 digits");
+  $("pinKeys").querySelector(".ok").disabled = pinDigits.length !== 4;
+}
+function pinKey(k) {
+  if (!$("pin").classList.contains("on")) return;
+  if (k === "del") pinDigits = pinDigits.slice(0, -1);
+  else if (k === "ok") { if (pinDigits.length === 4) submitPin(); return; }
+  else if (/^\d$/.test(k) && pinDigits.length < 4) pinDigits += k;
+  else if (/^\d$/.test(k)) { $("pinDots").classList.remove("shake"); void $("pinDots").offsetWidth; $("pinDots").classList.add("shake"); }
+  drawPin();
+  if (navigator.vibrate) navigator.vibrate(12);
+}
+function submitPin() {
+  pinDigits = ""; drawPin();
+  $("pin").classList.remove("on"); $("paying").classList.add("on");
+  setTimeout(() => { $("paying").classList.remove("on"); completePayment(); }, 1100);
+}
+$("pinKeys").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) pinKey(b.dataset.k); });
+$("pinClose").addEventListener("click", () => { pinDigits = ""; $("pin").classList.remove("on"); });
+document.addEventListener("keydown", (e) => {
+  if (!$("pin").classList.contains("on")) return;
+  if (/^\d$/.test(e.key)) pinKey(e.key);
+  else if (e.key === "Backspace") pinKey("del");
+  else if (e.key === "Enter") pinKey("ok");
+  else if (e.key === "Escape") $("pinClose").click();
+  else return;
+  e.preventDefault();
+});
+function completePayment() {
   const amt = amountNow(), x = t();
   paidLog[cur.upi.vpa] = {n: ((paidLog[cur.upi.vpa] || {}).n || 0) + 1, a: amt, d: new Date().toISOString()};
   store.set("paid", paidLog);

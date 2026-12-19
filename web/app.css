@@ -181,6 +181,27 @@ svg{width:24px;height:24px;flex:none}
 .tog{display:flex;align-items:center;gap:10px;min-height:48px;font-size:15px}
 .tog input[type=number]{width:72px;min-height:40px;border:1.5px solid var(--line);border-radius:8px;padding:4px 8px}
 .tog input[type=checkbox]{width:22px;height:22px;accent-color:var(--blue)}
+.pin{background:#fff;display:flex;flex-direction:column;z-index:6}
+.pin-top{background:var(--blue);color:#fff;display:flex;align-items:center;gap:12px;padding:14px 16px calc(14px + 0px)}
+.pin-x{width:40px;height:40px;border-radius:50%;color:#fff;font-size:18px;flex:none}
+.pin-x:hover{background:rgba(255,255,255,.12)}
+.pin-bank{display:flex;flex-direction:column;line-height:1.2}
+.pin-bank small{opacity:.8;font-size:13px}
+.pin-pay{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;background:var(--sky);color:var(--ink);font-size:15px}
+.pin-pay span{overflow-wrap:anywhere}
+.pin-pay b{font-size:20px;white-space:nowrap}
+.pin-t{text-align:center;font-weight:700;font-size:16px;margin:28px 0 14px;color:var(--ink)}
+.dots{display:flex;justify-content:center;gap:18px}
+.dots i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--blue);transition:background .1s}
+.dots i.f{background:var(--blue)}
+.dots.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pin-demo{text-align:center;font-size:12.5px;color:var(--mute);margin:16px 24px 0}
+.keys{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.keys button{background:#fff;min-height:62px;font-size:24px;font-weight:600;color:var(--ink)}
+.keys button:active{background:var(--sky)}
+.keys .ok{background:var(--blue);color:#fff}
+.keys .ok:disabled{background:#c9d3ea;color:#fff}
 .done{background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center}
 .tick{width:84px;height:84px;border-radius:50%;background:var(--green);color:#fff;font-size:44px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;animation:pop .35s ease-out}
 .tick.stop{background:var(--red)}.tick.wait{background:var(--amber)}
