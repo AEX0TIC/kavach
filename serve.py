@@ -90,6 +90,19 @@ def make_cert():
     return cert, key
 
 
+def port_busy(port):
+    with socket.socket() as s:
+        s.settimeout(0.3)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+if port_busy(HTTP_PORT):
+    # On Windows a second server can grab 127.0.0.1:8000 while we listen on 0.0.0.0:8000,
+    # so the laptop link would open the other server and show the wrong phone link.
+    print(f"Another server is already using port {HTTP_PORT} on this laptop (an old python -m http.server?).\n"
+          f"Stop it with Ctrl+C in its window, then run this again.")
+    sys.exit(1)
+
 handler = functools.partial(Handler, directory=WEB)
 pair = make_cert()
 HAVE_TLS = bool(pair)
