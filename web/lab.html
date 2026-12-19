@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kavach · how it decides</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--mute:light-dark(#525a6e,#9aa3bb);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d6ddf3,#273052);--cob:#1240e0;--red:#d7263d;--amb:#c77700;--grn:#13865b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Gujarati",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,"Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Gujarati",sans-serif;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--zone);padding:0 14px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.strip{background:var(--cob);color:#fff;padding:14px 20px}
+.strip div{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+.strip h1{font-size:clamp(26px,4vw,40px)}
+.strip p{margin:0;opacity:.9;font-size:14px}
+</style>
+<header class="strip"><div>
+  <h1>How Kavach decides</h1>
+  <p><a href="./" style="color:#fff;font-weight:600">Open the app →</a></p>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:20px 16px 8px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr) 360px minmax(0,1fr);align-items:start}
+@media(max-width:1060px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#phoneCol{grid-row:1;grid-column:1/-1;justify-self:center}}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--zone);border-radius:14px;padding:16px}
+.panel h2{font-size:18px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button[aria-pressed=true]{background:var(--cob);color:#fff;border-color:var(--cob)}
+label{display:block;font-size:13px;color:var(--mute);margin-top:12px}
+input[type=text],input[type=number],textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:96px;resize:vertical}
+.tog{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;color:var(--ink)}
+.tog input{width:20px;height:20px;accent-color:var(--cob)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.trust{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.trust li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 10px;font-size:14px}
+.trust li span{overflow-wrap:anywhere}
+.trust li button{min-height:36px;font-size:13px;padding:0 10px}
+.trust .empty{color:var(--mute);background:none;border-style:dashed;padding:8px 10px}
+</style>
+<main>
+<section class="panel" aria-labelledby="scnH">
+  <h2 id="scnH">1 · Pick a situation</h2>
+  <div class="chips" id="chips"></div>
+  <label for="payee">Payee name shown</label><input id="payee" type="text">
+  <div class="row2">
+    <div><label for="vpa">UPI ID</label><input id="vpa" type="text"></div>
+    <div><label for="amt">Amount ₹</label><input id="amt" type="number" min="1"></div>
+  </div>
+  <label for="msg">Message the user received (SMS / WhatsApp / call script)</label>
+  <textarea id="msg"></textarea>
+  <label>What Paytm already knows at the pay screen</label>
+  <div class="row2">
+    <div><label for="past">Past payments to payee</label><input id="past" type="number" min="0"></div>
+    <div><label for="age">UPI ID age (days)</label><input id="age" type="number" min="0"></div>
+    <div><label for="rep">Scam reports on UPI ID</label><input id="rep" type="number" min="0"></div>
+    <div><label for="usual">User's usual payment ₹</label><input id="usual" type="number" min="1"></div>
+  </div>
+  <label class="tog"><input type="checkbox" id="collect"> Collect request (payee is asking for money)</label>
+  <label class="tog"><input type="checkbox" id="mismatch"> Claims to be a business or office, UPI ID is a personal number</label>
+  <label class="tog"><input type="checkbox" id="share"> Screen-sharing app running</label>
+  <div class="row2"><div><label for="call">On a live call (minutes)</label><input id="call" type="number" min="0"></div>
+  <div><label for="lang">Warning language</label><select id="lang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="kn">ಕನ್ನಡ</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option></select></div></div>
+  <p class="note">Scenarios are made-up examples based on publicly reported scam patterns.</p>
+  <h3 style="font-size:15px;margin:16px 0 4px">Trusted payees</h3>
+  <p class="note" style="margin-top:0">Added when the user taps "This is safe" on a "Check first" warning. Trust lowers the score but never switches checks off.</p>
+  <ul class="trust" id="trustList"></ul>
+  <p class="note" id="faCount"></p>
+</section>
+
+<style>
+#phoneCol{width:340px;max-width:100%}
+.phone{border:10px solid #10131d;border-radius:38px;background:#f6f8fc;color:#0b0f1a;height:680px;position:relative;overflow:hidden;box-shadow:0 18px 40px #0b0f1a33}
+.ph-top{background:#00baf2;color:#fff;padding:22px 18px 16px}
+.ph-top small{opacity:.9}
+.ph-top h3{font-size:20px;margin-top:4px}
+.ph-body{padding:16px 18px}
+.avatar{width:56px;height:56px;border-radius:50%;background:#dbe7ff;display:grid;place-items:center;font:700 22px "Space Grotesk";color:#1240e0}
+.payee{display:flex;gap:12px;align-items:center}
+.payee b{display:block;font-size:17px}
+.payee span{font-size:13px;color:#525a6e;overflow-wrap:anywhere}
+.bigamt{font:700 44px "Space Grotesk";text-align:center;margin:26px 0 6px}
+.tag{display:inline-block;font-size:12px;padding:3px 8px;border-radius:99px;background:#ffe9c7;color:#7a4b00}
+.bubble{background:#fff;border:1px solid #dfe5f2;border-radius:12px;padding:10px 12px;font-size:13px;max-height:120px;overflow:auto;margin-top:14px}
+.bubble i{display:block;font-style:normal;color:#525a6e;font-size:11px;margin-bottom:4px}
+.paybtn{position:absolute;left:18px;right:18px;bottom:22px;background:#002e6e;color:#fff;border:0;font-weight:600;font-size:17px;min-height:52px;border-radius:12px}
+.shield{display:flex;gap:8px;align-items:center;font-size:12px;color:#13865b;margin-top:12px}
+.sheet{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;background:#0b0f1a88;opacity:0;pointer-events:none;transition:opacity .2s}
+.sheet.on{opacity:1;pointer-events:auto}
+.card{background:#fff;border-radius:22px 22px 0 0;padding:18px 18px 22px;transform:translateY(30px);transition:transform .25s}
+.sheet.on .card{transform:none}
+.card h3{font-size:22px;margin:6px 0 8px}
+.card ul{margin:0 0 12px;padding-left:18px;font-size:14px}
+.card li{margin:4px 0}
+.lvl{display:inline-flex;gap:6px;align-items:center;font:600 12px Inter;padding:4px 10px;border-radius:99px;color:#fff}
+.card .b{width:100%;margin-top:8px;border:0;font-weight:600}
+.b.cancel{background:#d7263d;color:#fff}.b.go{background:#002e6e;color:#fff}.b.ghost{background:#eef2ff;color:#0b0f1a}
+.b[disabled]{opacity:.45;cursor:not-allowed}
+.help{font-size:12px;color:#525a6e;margin-top:10px;text-align:center}
+.scan{position:absolute;inset:0;display:none;place-items:center;background:#f6f8fcee;font:600 16px "Space Grotesk";color:#1240e0}
+.scan.on{display:grid}
+.done{position:absolute;inset:0;display:none;place-items:center;text-align:center;background:#f6f8fc;padding:24px}
+.done.on{display:grid}
+.done h3{font-size:24px}
+</style>
+<section id="phoneCol" aria-label="Phone prototype">
+  <div class="phone" id="phone">
+    <div class="ph-top"><small>UPI payment</small><h3 id="phTitle">Pay</h3></div>
+    <div class="ph-body">
+      <div class="payee"><div class="avatar" id="phAv">R</div><div><b id="phName"></b><span id="phVpa"></span></div></div>
+      <div class="bigamt" id="phAmt"></div>
+      <div style="text-align:center"><span class="tag" id="phTag" hidden>Collect request</span></div>
+      <div class="bubble" id="phMsgWrap"><i>Message shared to Kavach</i><span id="phMsg"></span></div>
+      <div class="shield">● Kavach on · checks run on this phone</div>
+    </div>
+    <button class="paybtn" id="payBtn">Pay</button>
+    <div class="scan" id="scan">Kavach is checking…</div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="vTitle">
+      <div class="card">
+        <span class="lvl" id="vLvl"></span>
+        <h3 id="vTitle"></h3>
+        <ul id="vWhy"></ul>
+        <div id="vBtns"></div>
+        <p class="help" id="vHelp"></p>
+      </div>
+    </div>
+    <div class="done" id="done"><div><h3 id="doneT"></h3><p id="doneP"></p><button id="again">Try another</button></div></div>
+  </div>
+</section>
+
+<style>
+.gauge{height:16px;border-radius:99px;background:linear-gradient(90deg,var(--grn) 0 35%,var(--amb) 35% 70%,var(--red) 70%);position:relative;margin:14px 0 6px}
+.gauge i{position:absolute;top:-6px;width:4px;height:28px;background:var(--ink);border-radius:2px;transition:left .3s}
+.riskN{font-size:48px}
+.sig{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:8px;align-items:center;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}
+.sig .bar{height:10px;border-radius:5px;background:var(--line);position:relative}
+.sig .bar b{position:absolute;top:0;bottom:0;border-radius:5px}
+.sig span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin-top:6px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.steps li{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;opacity:.55;transition:opacity .2s}
+.steps li b{display:block;font-size:13.5px}
+.steps li span{color:var(--mute)}
+.steps li.on{opacity:1;background:var(--bg)}
+.steps li[data-l=safe].on{border-left-color:var(--grn)}.steps li[data-l=caution].on{border-left-color:var(--amb)}.steps li[data-l=block].on{border-left-color:var(--red)}
+.qlink{display:inline-block;margin-top:10px;font-weight:600;color:var(--cob)}
+</style>
+<section class="panel" aria-labelledby="whyH">
+  <h2 id="whyH">2 · What the AI sees</h2>
+  <div class="num riskN" id="riskN">–</div>
+  <div class="gauge" aria-hidden="true"><i id="needle" style="left:0"></i></div>
+  <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mute)"><span>Safe</span><span>Check</span><span>Stop</span></div>
+  <h3 style="font-size:15px;margin:18px 0 6px">What the user sees</h3>
+  <ol class="steps" id="steps">
+    <li data-l="safe"><b>Under 35% · Pays straight through</b><span>No warning. Most payments land here.</span></li>
+    <li data-l="caution"><b>35–70% · One tap to confirm</b><span>Short reason, "Yes, pay" or "This is safe". No waiting.</span></li>
+    <li data-l="block"><b>Over 70% · Full warning</b><span>Reasons read aloud, 10-second pause, "Ask family first". Never a hard block.</span></li>
+  </ol>
+  <h3 style="font-size:15px;margin:18px 0 6px">Message model</h3>
+  <dl class="kv">
+    <dt>Scam probability</dt><dd id="mP">no message</dd>
+    <dt>Playbook</dt><dd id="mT">–</dd>
+    <dt>Languages</dt><dd>English, Hinglish, हिन्दी, বাংলা, தமிழ், తెలుగు, ಕನ್ನಡ, मराठी, ગુજરાતી in one model</dd>
+  </dl>
+  <h3 style="font-size:15px;margin:18px 0 6px">How each signal moved the risk</h3>
+  <div id="sigs"></div>
+  <p class="note" id="evalNote"></p>
+  <a class="qlink" href="quality.html">See model quality and the threshold trade-off →</a>
+</section>
+</main>
+
+<style>
+.how{max-width:1240px;margin:8px auto 28px;padding:0 16px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.how div{border-top:3px solid var(--cob);padding-top:10px}
+.how h3{font-size:17px;margin-bottom:4px}
+.how p{margin:0;font-size:14px;color:var(--mute)}
+</style>
+<section class="how" aria-label="How it works">
+  <div><h3>Reads the scam script</h3><p>A multilingual text model scores the message the user got and names the playbook: KYC, digital arrest, refund-collect, prize, task job, fake care.</p></div>
+  <div><h3>Adds what Paytm knows</h3><p>New payee, UPI ID age, community reports, amount spike, collect request, live call, screen sharing, name mismatch.</p></div>
+  <div><h3>Warns in your language</h3><p>A short reason in English, Hindi, Bengali, Tamil, Telugu, Kannada, Marathi or Gujarati, spoken aloud, with Cancel first. High risk adds a 10-second pause before "Pay anyway".</p></div>
+  <div><h3>Stays on the phone</h3><p>Message text is scored on-device and never uploaded, to fit DPDP consent rules. Reports feed the shared scam list.</p></div>
+</section>
+
+<script src="i18n.js"></script>
+<script src="kavach.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let MODEL = null, current = 0, lastRes = null;
+
+const SCN = [
+  {k:"Refund trap", payee:"Refund Desk", vpa:"refund.desk2291@upi", amount:4999, msg:"You have received a refund of Rs 4,999 for your cancelled order. Approve the request and enter UPI PIN to receive the money in your account.", past:0, age:2, rep:14, usual:650, collect:true, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"Digital arrest", payee:"RBI Verification Account", vpa:"9988776655@upi", amount:49000, msg:"मैं CBI से बोल रहा हूँ। आपके आधार से मनी लॉन्ड्रिंग केस जुड़ा है, आप डिजिटल अरेस्ट में हैं। किसी को मत बताइए, जाँच के लिए 49,000 रुपये सुरक्षित खाते में भेजिए।", past:0, age:5, rep:3, usual:600, collect:false, mismatch:true, share:false, call:38, lang:"hi", claim:"RBI"},
+  {k:"Bijli bill", payee:"WBSEDCL Bill Officer", vpa:"9933221100@upi", amount:1999, msg:"আজ রাত ৯:৩০-এ আপনার বিদ্যুৎ সংযোগ বিচ্ছিন্ন করা হবে, গত মাসের বিল আপডেট হয়নি। এখনই অফিসারকে ফোন করুন এবং বিল জমা দিন।", past:0, age:11, rep:6, usual:700, collect:false, mismatch:true, share:false, call:4, lang:"bn", claim:"বিদ্যুৎ দপ্তর"},
+  {k:"Fake care", payee:"Wallet Support Team", vpa:"walletcare.help@upi", amount:9999, msg:"Customer care here. Your wallet is blocked. Install AnyDesk and share the code, then pay Rs 9,999 security amount to unblock.", past:0, age:3, rep:0, usual:800, collect:false, mismatch:false, share:true, call:12, lang:"en", claim:""},
+  {k:"KYC trap (ಕನ್ನಡ)", payee:"SBI KYC Desk", vpa:"sbikyc.update@upi", amount:10, msg:"ನಿಮ್ಮ SBI ಖಾತೆಯ KYC ಬಾಕಿ ಇದೆ. 24 ಗಂಟೆಗಳಲ್ಲಿ ನಿಮ್ಮ UPI ಸ್ಥಗಿತಗೊಳ್ಳುತ್ತದೆ. ಈಗಲೇ ಲಿಂಕ್ ಕ್ಲಿಕ್ ಮಾಡಿ sbi-kyc-verify.in", past:0, age:4, rep:2, usual:500, collect:false, mismatch:true, share:false, call:0, lang:"kn", claim:"SBI"},
+  {k:"Task job (தமிழ்)", payee:"VIP Task Team", vpa:"viptask.earn@upi", amount:2000, msg:"பகுதி நேர வேலை: யூடியூப் வீடியோக்களை லைக் செய்து தினமும் 3000 ரூபாய் சம்பாதிக்கலாம். VIP டாஸ்க்குக்கு 2,000 ரூபாய் கட்டுங்கள்", past:0, age:9, rep:5, usual:400, collect:false, mismatch:false, share:false, call:0, lang:"ta", claim:""},
+  {k:"Big first payment", payee:"Anil Kumar", vpa:"anil.k1987@upi", amount:18000, msg:"", past:0, age:400, rep:0, usual:2000, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"New tea stall", payee:"Chai Tapri", vpa:"chaitapri.blr@paytm", amount:20, msg:"", past:0, age:1, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"Kirana QR", payee:"Sharma Kirana", vpa:"sharmakirana@upi", amount:240, msg:"", past:12, age:640, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"Paying a friend", payee:"Rahul Verma", vpa:"rahul.v@upi", amount:500, msg:"Bhai paise bhej de dinner ke, kal wapas kar dunga", past:6, age:900, rep:0, usual:450, collect:false, mismatch:false, share:false, call:0, lang:"hi", claim:""},
+];
+
+const TYPE_NAME = {kyc_expiry:"Fake KYC expiry", digital_arrest:"Digital arrest", refund_collect:"Refund / collect trick", prize:"Lottery / prize fee", job_task:"Task job", investment:"Guaranteed-return investment", utility_disconnect:"Power cut threat", parcel_customs:"Parcel / customs fee", wrong_transfer:"Sent-by-mistake", customer_care:"Fake customer care"};
+const SIG_NAME = {message:"Scam script in message", collect:"Collect request", newPayee:"First payment to payee", youngPayee:"New UPI ID", reports:"Community scam reports", amountSpike:"Unusual amount", onCall:"Live call while paying", screenShare:"Screen sharing on", nameMismatch:"Name vs UPI ID mismatch", lateNight:"Late night", trustedPayee:"Paid many times before"};
+
+const T = window.KavachText;
+const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
+const inr = (n) => Number(n).toLocaleString("en-IN");
+
+// Trusted payees and corrected false alarms: kept on this device only.
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("kavach." + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("kavach." + k, JSON.stringify(v)); } catch (e) {} },
+};
+let trusted = store.get("trusted", {});      // vpa -> payee name
+let falseAlarms = store.get("falseAlarms", 0);
+const vpaKey = () => $("vpa").value.trim().toLowerCase();
+function trustPayee() {
+  trusted[vpaKey()] = $("payee").value.trim() || vpaKey(); falseAlarms++;
+  store.set("trusted", trusted); store.set("falseAlarms", falseAlarms);
+}
+function renderTrust() {
+  const t = T[$("lang").value], keys = Object.keys(trusted);
+  $("trustList").innerHTML = keys.length
+    ? keys.map((k) => `<li><span>${esc(trusted[k])} · ${esc(k)}</span><button data-v="${esc(k)}">${esc(t.remove)}</button></li>`).join("")
+    : `<li class="empty">${esc(t.noTrusted)}</li>`;
+  $("trustList").setAttribute("aria-live", "polite");
+  $("faCount").textContent = fill(t.fa, {n: falseAlarms});
+}
+
+function readTx() {
+  return {
+    message: $("msg").value, amount: +$("amt").value || 0, usualAmount: +$("usual").value || 1,
+    pastPaymentsToPayee: +$("past").value || 0, payeeAgeDays: $("age").value === "" ? null : +$("age").value,
+    payeeReports: +$("rep").value || 0, isCollect: $("collect").checked, nameMismatch: $("mismatch").checked,
+    screenShare: $("share").checked, onCallMinutes: +$("call").value || 0, lateNight: false,
+    userTrusted: Object.prototype.hasOwnProperty.call(trusted, vpaKey()),
+  };
+}
+
+function load(i) {
+  current = i; const s = SCN[i];
+  $("payee").value = s.payee; $("vpa").value = s.vpa; $("amt").value = s.amount; $("msg").value = s.msg;
+  $("past").value = s.past; $("age").value = s.age; $("rep").value = s.rep; $("usual").value = s.usual;
+  $("collect").checked = s.collect; $("mismatch").checked = s.mismatch; $("share").checked = s.share;
+  $("call").value = s.call; $("lang").value = s.lang;
+  document.querySelectorAll("#chips button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  closeAll(); update();
+}
+
+function update() {
+  const tx = readTx();
+  $("phName").textContent = $("payee").value || "Payee";
+  $("phVpa").textContent = $("vpa").value;
+  $("phAv").textContent = ($("payee").value || "?").trim()[0].toUpperCase();
+  $("phAmt").textContent = "₹" + inr(tx.amount);
+  $("phTag").hidden = !tx.isCollect;
+  $("phTitle").textContent = tx.isCollect ? "Payment request" : "Pay";
+  $("phMsgWrap").hidden = !tx.message.trim();
+  $("phMsg").textContent = tx.message;
+  $("payBtn").textContent = fill(T[$("lang").value].payNow, {a: inr(tx.amount)});
+  renderTrust();
+  if (!MODEL) return;
+  const r = Kavach.assess(MODEL, tx); lastRes = r;
+  document.querySelectorAll("#steps li").forEach((li) => li.classList.toggle("on", li.dataset.l === r.level));
+  const pct = Math.min(99, Math.max(1, Math.round(r.risk * 100)));
+  $("riskN").textContent = pct + "% risk";
+  $("riskN").style.color = r.level === "block" ? "var(--red)" : r.level === "caution" ? "var(--amb)" : "var(--grn)";
+  $("needle").style.left = `calc(${pct}% - 2px)`;
+  $("mP").textContent = r.msg ? Math.round(r.msg.pScam * 100) + "%" : "no message";
+  $("mT").textContent = r.msg && r.msg.pScam > 0.5 ? TYPE_NAME[r.msg.type] : "–";
+  const max = Math.max(2.5, ...r.parts.map((p) => Math.abs(p.value)));
+  $("sigs").innerHTML = r.parts.map((p) => {
+    const w = Math.abs(p.value) / max * 50, pos = p.value > 0;
+    const label = p.key === "trustedPayee" && p.detail.marked && p.detail.n < 3 ? "Marked safe by the user" : SIG_NAME[p.key];
+    return `<div class="sig"><span>${esc(label)}</span><span class="bar"><b style="${pos ? "left:50%" : "right:50%"};width:${w}%;background:${pos ? "var(--red)" : "var(--grn)"}"></b></span><span>${p.value > 0 ? "+" : ""}${p.value.toFixed(1)}</span></div>`;
+  }).join("") || `<p class="note">No risk signals.</p>`;
+}
+
+function reasons(r, L) {
+  const out = []; const t = T[L]; const s = SCN[current];
+  const parts = [...r.parts].sort((a, b) => (b.key === "message") - (a.key === "message") || b.value - a.value);
+  for (const p of parts) {
+    if (p.value <= 0.3 && p.key !== "trustedPayee") continue;
+    if (p.key === "message") { if (r.msg.pScam > 0.5) out.push(t.type[r.msg.type]); continue; }
+    if (p.key === "trustedPayee") { if (r.level === "safe") out.push(p.detail.marked ? t.trustedMarked : fill(t.sig.trustedPayee, {n: p.detail.n})); continue; }
+    out.push(fill(t.sig[p.key], {days: p.detail?.days, n: p.detail?.n, x: Math.round(r.ratio), m: p.detail?.m, claim: s.claim || $("payee").value}));
+  }
+  return out.slice(0, 4);
+}
+
+let timer = null;
+function closeAll() { $("sheet").classList.remove("on"); $("done").classList.remove("on"); $("scan").classList.remove("on"); clearInterval(timer); try { speechSynthesis.cancel(); } catch (e) {} }
+
+function speak(text, L) {
+  try { const u = new SpeechSynthesisUtterance(text); u.lang = {en:"en-IN", hi:"hi-IN", bn:"bn-IN", ta:"ta-IN", te:"te-IN", kn:"kn-IN", mr:"mr-IN", gu:"gu-IN"}[L]; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+
+function pay() {
+  update(); const r = lastRes; if (!r) return; const L = $("lang").value, t = T[L];
+  $("scan").classList.add("on");
+  setTimeout(() => {
+    $("scan").classList.remove("on");
+    if (r.level === "safe") { finish(t.donePaid, t.donePaidP); return; }
+    const why = reasons(r, L);
+    const col = r.level === "block" ? "#d7263d" : "#c77700";
+    $("vLvl").textContent = t.lvl[r.level] + " · " + Math.min(99, Math.round(r.risk * 100)) + "%"; $("vLvl").style.background = col;
+    $("vTitle").textContent = t.title[r.level]; $("vTitle").style.color = col;
+    $("vWhy").innerHTML = why.map((w) => `<li>${esc(w)}</li>`).join("");
+    const amt = inr(+$("amt").value || 0), pname = $("payee").value.trim() || vpaKey();
+    if (r.level === "caution") {
+      // Step 2: one tap. No waiting; "This is safe" remembers the payee (only offered here, never on "Stop").
+      $("vBtns").innerHTML = `<button class="b go" id="bPay">${esc(fill(t.confirm, {a: amt}))}</button>`
+        + `<button class="b ghost" id="bSafe">${esc(fill(t.safe, {p: pname}))}</button>`
+        + `<button class="b cancel" id="bCancel">${esc(t.cancel)}</button>`;
+      $("bSafe").onclick = () => { trustPayee(); finish(t.donePaid, fill(t.doneSafeP, {p: pname})); };
+    } else {
+      // Step 3: full warning, Cancel first, 10-second pause before "Pay anyway".
+      $("vBtns").innerHTML = `<button class="b cancel" id="bCancel">${esc(t.cancel)}</button>`
+        + `<button class="b ghost" id="bAsk">${esc(t.ask)}</button>`
+        + `<button class="b ghost" id="bReport">${esc(t.report)}</button>`
+        + `<button class="b go" id="bPay"></button>`;
+      $("bReport").onclick = () => { $("rep").value = (+$("rep").value || 0) + 1; finish(t.doneReport, t.doneReportP); };
+      $("bAsk").onclick = () => {
+        const text = fill(t.askMsg, {a: amt, p: pname, v: vpaKey(), r: why[0] || ""});
+        try { window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener"); } catch (e) {}
+        finish(t.doneAsk, t.doneAskP);
+      };
+      const bp = $("bPay"); let s = 10; bp.disabled = true; bp.textContent = fill(t.payIn, {s});
+      timer = setInterval(() => { s--; if (s <= 0) { clearInterval(timer); bp.disabled = false; bp.textContent = t.pay; } else bp.textContent = fill(t.payIn, {s}); }, 1000);
+    }
+    $("vHelp").textContent = t.never + " " + t.help;
+    $("bCancel").onclick = () => finish(t.doneCancel, t.doneCancelP);
+    $("bPay").onclick = () => finish(t.donePaid, t.donePaidP);
+    $("sheet").classList.add("on");
+    speak(t.title[r.level] + " " + (why[0] || ""), L);
+  }, 700);
+}
+
+function finish(h, p) { $("sheet").classList.remove("on"); clearInterval(timer); $("doneT").textContent = h; $("doneP").textContent = p; $("done").classList.add("on"); update(); }
+
+$("chips").innerHTML = SCN.map((s, i) => `<button aria-pressed="false" data-i="${i}">${esc(s.k)}</button>`).join("");
+$("chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) load(+b.dataset.i); });
+["payee","vpa","amt","msg","past","age","rep","usual","collect","mismatch","share","call","lang"].forEach((id) => $(id).addEventListener("input", () => { closeAll(); update(); }));
+$("payBtn").addEventListener("click", pay);
+$("trustList").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-v]"); if (!b) return;
+  delete trusted[b.dataset.v]; store.set("trusted", trusted); closeAll(); update();
+});
+$("again").addEventListener("click", closeAll);
+
+load(0);
+fetch("model.json").then((r) => r.json()).then((m) => {
+  MODEL = m;
+  const e = m.eval, pct = (x) => (x * 100).toFixed(1) + "%";
+  $("evalNote").textContent = `Model: ${e.n_samples.toLocaleString("en-IN")} messages (Indian scam patterns from I4C and RBI advisories, plus real normal SMS). On patterns held out of training: precision ${e.precision}, recall ${e.recall}, false alarms ${pct(e.false_alarm)}.` +
+    (e.uci_test_n ? ` On ${e.uci_test_n.toLocaleString("en-IN")} real normal SMS it never saw: ${e.uci_false_alarm_n ?? ""} false alarms (${(e.uci_false_alarm * 100).toFixed(2)}%).` : "") +
+    ` Signal weights are starting values the pilot will learn.`;
+  update();
+}).catch(() => { $("evalNote").textContent = "Could not load the model file."; });
+window.__kavach = { load, pay, state: () => lastRes };
+}
+</script>
+</body>
+</html>
