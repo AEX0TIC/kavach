@@ -45,22 +45,46 @@ function applyLang() {
 function setLang(l) { if (!T[l]) return; L = l; store.set("lang", l); applyLang(); }
 
 // ---------- navigation (Android back button works) ----------
+// Every screen is a history entry, so the phone's back button walks back through them.
+// `depth` counts entries above home; the scan screen is replaced, never kept, once a QR is read.
 const screens = ["sHome", "sScan", "sId", "sPayee", "sAmount"];
-function show(id, push = true) {
+let depth = 0;
+const onScreen = () => screens.find((s) => $(s).classList.contains("on")) || "sHome";
+function show(id, mode = "push") {
+  if (mode === "push" && onScreen() === "sScan" && id !== "sScan") mode = "replace";
   screens.forEach((s) => $(s).classList.toggle("on", s === id));
   if (id !== "sScan") stopCamera();
-  if (push) history.pushState({s: id}, ""); else history.replaceState({s: id}, "");
+  if (id === "sHome") depth = 0;
+  if (mode === "push" && id !== "sHome") { depth++; history.pushState({s: id, d: depth}, ""); }
+  else if (mode !== "none") history.replaceState({s: id, d: depth}, "");
+  window.scrollTo(0, 0);
 }
+function back() { if (depth > 0) history.back(); else show("sHome", "replace"); }
 function closeLayers() {
   ["sheet", "settings", "demo", "done", "checking"].forEach((id) => $(id).classList.remove("on"));
   clearInterval(timer);
 }
-function goHome() { closeLayers(); cur = null; show("sHome", false); }
+function goHome() {
+  closeLayers(); cur = null;
+  if (depth > 0) history.go(-depth); else show("sHome", "replace");
+}
+const openLayer = () => ["sheet", "settings", "demo"].find((id) => $(id).classList.contains("on"));
 window.addEventListener("popstate", (e) => {
   if (!$("viewer").hidden) { closeViewer(); return; }
-  closeLayers(); show((e.state && e.state.s) || "sHome", false);
+  const st = e.state || {s: "sHome", d: 0};
+  // Back while a sheet or the receipt is open closes it instead of changing screen.
+  if (openLayer() || $("done").classList.contains("on")) {
+    const wasDone = $("done").classList.contains("on");
+    closeLayers();
+    if (wasDone) { cur = null; depth = st.d || 0; if (depth > 0) history.go(-depth); else show("sHome", "none"); return; }
+    history.pushState({s: onScreen(), d: depth}, ""); return;
+  }
+  depth = st.d || 0;
+  if ((st.s === "sPayee" || st.s === "sAmount") && !cur) { goHome(); return; }
+  if (st.s === "sScan") { show("sScan", "none"); startCamera(); return; }
+  show(st.s || "sHome", "none");
 });
-document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => history.back()));
+document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", back));
 
 let toastT = null;
 function toast(msg, bad) {
@@ -245,7 +269,7 @@ function openPayee(upi, opts) {
   cur.pre = {r, b};
   announce();
   // Saved contact and nothing wrong: straight to the amount.
-  if (contact && r.level === "safe") { openAmount(true); return; }
+  if (contact && r.level === "safe") { openAmount(false); return; }
   renderPayee();
   show("sPayee");
 }
@@ -313,7 +337,7 @@ function openAmount(replace) {
   $("aQrNote").hidden = !upi.note; $("aQrNote").textContent = upi.note ? "“" + upi.note + "”" : "";
   $("aNote").value = ""; $("aMsg").value = ""; $("aMsg").closest("details").open = false;
   refreshPay();
-  show("sAmount", !replace);
+  show("sAmount", replace ? "replace" : "push");
   if (!upi.amount) setTimeout(() => $("aAmt").focus(), 250);
 }
 const amountNow = () => { const n = Number(String($("aAmt").value).replace(/[^\d.]/g, "")); return n > 0 && n <= 1e6 ? Math.round(n * 100) / 100 : 0; };
@@ -385,7 +409,7 @@ $("aPay").addEventListener("click", () => {
 function openViewer(src, title) {
   $("settings").classList.remove("on");
   $("viewT").textContent = title; $("viewFrame").src = src + "?embed=1&lang=" + encodeURIComponent(L);
-  $("viewer").hidden = false; history.pushState({s: screens.find((s) => $(s).classList.contains("on")), v: 1}, "");
+  $("viewer").hidden = false; history.pushState({s: onScreen(), d: depth, v: 1}, "");
 }
 function closeViewer() { $("viewer").hidden = true; $("viewFrame").src = "about:blank"; }
 document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => openViewer(b.dataset.view, b.textContent)));
@@ -420,7 +444,7 @@ async function renderOpenQr() {
 }
 
 // ---------- start ----------
-history.replaceState({s: "sHome"}, "");
+history.replaceState({s: "sHome", d: 0}, "");
 applyLang(); renderOpenQr();
 Promise.all([
   fetch("model.json").then((r) => r.json()),
