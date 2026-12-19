@@ -28,7 +28,7 @@ const device = store.get("device", {call: 0, share: false});   // set from the p
 let MODEL = null, PAYEE = null, DB = {accounts: {}, contacts: {}, qr_names: {}};
 let cur = null;           // {upi, fromQr, name, contact}
 let timer = null, pinDigits = "", pendingMsg = "";
-let helpPay = null;
+let helpPay = null, delAsk = null;   // delAsk: ref of the payment waiting for a delete confirmation
 let payHist = store.get("history", []);         // newest first: {ref, name, vpa, amt, at, warned, reported}
 const t = () => T[L];
 
@@ -434,10 +434,13 @@ function renderHist() {
     const tags = (p.warned ? `<span class="htag">${esc(x.warnedTag)}</span>` : "") + (p.reported ? `<span class="htag rep">${esc(x.reported)}</span>` : "");
     return `<li data-i="${i}"><div class="hrow"><span class="av">${esc(initials(p.name))}</span><span class="hm"><b>${esc(p.name)}</b><small>${esc(p.vpa)}</small><small>${esc(when)} · ${esc(fill(x.refNo, {r: p.ref}))}</small></span><b class="ha">₹${esc(inr(p.amt))}</b></div>`
       + (tags ? `<div class="htags">${tags}</div>` : "")
-      + `<button class="hrep" type="button" data-i="${i}">${esc(x.scammed)}</button></li>`;
+      + (delAsk === p.ref
+        ? `<div class="hdelask" role="alertdialog"><p>${esc(x.delSure)}</p><div class="hacts"><button class="hdelyes" type="button" data-i="${i}">${esc(x.delYes)}</button><button class="hdelno" type="button">${esc(x.repNo)}</button></div></div>`
+        : `<div class="hacts"><button class="hrep" type="button" data-i="${i}">${esc(x.scammed)}</button><button class="hdel" type="button" data-i="${i}">${esc(x.del)}</button></div>`)
+      + `</li>`;
   }).join("");
 }
-$("bHist").addEventListener("click", () => { $("hsList").classList.remove("pick"); $("hsHint").hidden = true; renderHist(); show("sHist"); });
+$("bHist").addEventListener("click", () => { delAsk = null; $("hsList").classList.remove("pick"); $("hsHint").hidden = true; renderHist(); show("sHist"); });
 $("hsScam").addEventListener("click", () => {
   if (payHist.length === 0) { openScamHelp(null); return; }
   if (payHist.length === 1) { openScamHelp(payHist[0]); return; }
@@ -448,7 +451,17 @@ $("hsScam").addEventListener("click", () => {
 });
 $("hsList").addEventListener("click", (e) => {
   const rep = e.target.closest(".hrep"), li = e.target.closest("li");
-  if (rep) openScamHelp(payHist[+rep.dataset.i]);
+  const del = e.target.closest(".hdel"), yes = e.target.closest(".hdelyes"), no = e.target.closest(".hdelno");
+  if (del) {   // ask first: deleting cannot be undone
+    delAsk = payHist[+del.dataset.i].ref; renderHist();
+    const q = $("hsList").querySelector(".hdelask p"); speak(q.textContent, L, T.en.delSure);
+    $("hsList").querySelector(".hdelno").focus();
+  } else if (no) { hush(); delAsk = null; renderHist(); }
+  else if (yes) {
+    hush(); payHist.splice(+yes.dataset.i, 1); store.set("history", payHist);
+    delAsk = null; renderHist();
+  }
+  else if (rep) openScamHelp(payHist[+rep.dataset.i]);
   else if (li && $("hsList").classList.contains("pick")) openScamHelp(payHist[+li.dataset.i]);
 });
 $("hRepBtn").addEventListener("click", () => {
