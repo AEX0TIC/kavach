@@ -274,6 +274,10 @@ For the payee model the answer is different: account features interact (many pay
 
 **After a scam:** the receipt has an *I've been scammed* button. It offers 1930 (the cyber fraud helpline) to call, the cybercrime.gov.in link, and the complaint details ready to copy (payee, UPI ID, amount, time, reference number), and reports the account. The first hour matters: banks can freeze money that is reported fast.
 
+**Payment history:** every demo payment is kept on the phone, so the list survives closing the app. The history screen has a large *I've been scammed* button and one on each payment. Someone who realises an hour later still finds the payment there, taps it, and gets 1930, the website and the complaint text for that exact payment. With several payments, Kavach asks which one. Each payment shows whether it was paid after a warning and whether it was already reported.
+
+Speech stops the moment a screen or sheet is closed, so a spoken warning never keeps talking over the next screen.
+
 **A caller coaching the victim:** the Stop warning says in a highlighted line that someone on the phone telling you to wait and press Pay is a scammer, and *Pay anyway* waits 30 seconds instead of 10 while a call is on.
 
 A non-payment QR shows *Invalid QR* and goes no further. The first scan of any person or shop speaks their name. The language button switches all 12 languages, including the spoken voice where the phone has one.
