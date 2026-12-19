@@ -245,7 +245,7 @@ web/quality.html      model quality page: metrics, threshold slider, chart, conf
 
 ## About me
 
-I'm **Preet Parekh**, a cybersecurity student based in Bengaluru who works across AI, software and security. I focus on detection engineering and SOC work: understanding how attackers operate and turning that into detections that catch them early. Kavach applies the same thinking to everyday UPI scams. I speak Hindi and Bengali, which is why the warnings started there; Kavach now covers 8 languages.
+I'm **Preet Parekh**, a cybersecurity student based in Bengaluru who works across AI, software and security. I focus on detection engineering and SOC work: understanding how attackers operate and turning that into detections that catch them early. Kavach applies the same thinking to everyday UPI scams. I speak Hindi and Gujarati which is why the warnings started there; Kavach now covers 8 languages.
 
 - Blog and portfolio: [aex0tic.github.io](https://aex0tic.github.io)
 - GitHub: [@AEX0TIC](https://github.com/AEX0TIC)
