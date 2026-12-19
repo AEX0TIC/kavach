@@ -20,11 +20,12 @@ Take the model away and there is nothing left: the product *is* the scam detecti
 7. [Training data](#training-data)
 8. [Model results](#model-results)
 9. [Privacy](#privacy)
-10. [Run it](#run-it)
-11. [Files](#files)
-12. [Pilot (45 days)](#pilot-45-days)
-13. [Limitations](#limitations)
-14. [About me](#about-me)
+10. [The app](#the-app)
+11. [Run it](#run-it)
+12. [Files](#files)
+13. [Pilot (45 days)](#pilot-45-days)
+14. [Limitations](#limitations)
+15. [About me](#about-me)
 
 ---
 
@@ -182,23 +183,54 @@ This is still a seed model. Production would train on consented user reports and
 - Only a "reported as scam" flag for a UPI ID goes back to the server, to feed the community reports signal.
 - "Ask family first" opens WhatsApp with a pre-filled message; nothing is sent until the user presses send.
 
+## The app
+
+`web/index.html` is an installable web app that behaves like the pay flow of a UPI app:
+
+1. **Scan any QR**: the phone camera reads a real UPI QR (`upi://pay?pa=…&pn=…&am=…&tn=…&mc=…`). Without a secure link, *Take a photo of the QR* does the same from a photo.
+2. **Pay screen**: payee, UPI ID, merchant or personal ID, amount, the note inside the QR, and an optional box to paste the SMS or WhatsApp that came with it.
+3. **Pay**: Kavach scores it on the phone and shows Safe / Check first / Stop in the user's language.
+
+Also on the home screen: **Pay to UPI ID**, **Check a message** (paste any SMS), incoming **payment requests** (collect), and the **trusted payees** list. On Android, an installed Kavach shows up in the share sheet, so a suspicious SMS can be shared straight to it.
+
+What the app reads from the QR itself: the payee name ("SBI KYC Desk" on a personal UPI ID is a red flag), merchant code, amount and note. What a real UPI app would add from its own data: UPI ID age, community scam reports and past payments. In this demo those come from `web/payees.json`; any UPI ID not in it is treated as a new payee with no history, so scanning a real shop's QR goes through without a warning.
+
+Phone signals a web page cannot read (a live call, a screen-sharing app) are set from a hidden **presenter panel**: tap the green "Kavach is on" card five times, or open `/?demo`. The panel also plays ready-made scenes (refund request, digital arrest on a call, fake customer care with screen sharing, KYC trap in Kannada, task job in Tamil, power cut in Bengali, a big first payment, and three safe payments).
+
+No money ever moves: every payment ends on a "Demo: no real money moved" screen.
+
+`web/qr.html` is a sheet of demo QR codes (four scams, two safe) to put on a screen so anyone can scan them with the app. `web/lab.html` shows the same engine with every signal and weight visible.
+
+### Many users at once
+
+There is no server. The model (355 KB) and the app are static files, and every check runs on the user's own phone. Hosted on any static host (GitHub Pages, Netlify, Cloudflare Pages), a whole room can use it at the same time; the host's CDN only serves files. After the first visit the app also works offline.
+
 ## Run it
 
 Needs Python 3 only (no build step).
 
+On the laptop:
+
 ```bash
 cd web
-python -m http.server 8000
-# open http://localhost:8000          the prototype
-# open http://localhost:8000/quality.html   the model quality page
+python -m http.server 8000 --bind 127.0.0.1
+# http://127.0.0.1:8000             the app (phone frame on a laptop)
+# http://127.0.0.1:8000/qr.html     demo QR codes to scan
+# http://127.0.0.1:8000/lab.html    how Kavach decides
+# http://127.0.0.1:8000/quality.html  model quality
 ```
 
-Try it:
+On a phone on the same Wi-Fi:
 
-1. Pick a scenario (e.g. *Refund trap*, *Digital arrest*, *New tea stall*) and tap **Pay** on the phone.
-2. Switch language (English, हिन्दी, বাংলা, தமிழ், తెలుగు, ಕನ್ನಡ, मराठी, ગુજરાતી) and watch the reasons change. Try *KYC trap (ಕನ್ನಡ)* and *Task job (தமிழ்)*.
-3. Toggle signals (on a call, screen sharing, collect request) and watch the score move between steps.
-4. On a *Check first* card, tap **This is safe** and see the payee appear in the trusted list.
+```bash
+cd web
+python -m http.server 8000 --bind 0.0.0.0
+# on the phone: http://<laptop Wi-Fi IP>:8000   (find the IP with ipconfig)
+```
+
+Over plain `http://` on Wi-Fi, browsers block the live camera, so use *Take a photo of the QR*. For live scanning and *Add to Home screen*, open the hosted `https://` link instead.
+
+Host it: any static host works with `web` as the publish folder (Netlify, Cloudflare Pages, Vercel). GitHub Pages only publishes a repo's root or `/docs` folder, so it needs the contents of `web/` on a `gh-pages` branch.
 
 Retrain the model:
 
@@ -212,17 +244,24 @@ python train.py --seed-only  # the old seed-only model, for comparison
 ## Files
 
 ```
-model/dataset.py      seed dataset (templates + slot filling)
-model/extra_data.py   official-advisory scam messages, extra normal messages, UCI split, real test quotes
+model/dataset.py        seed dataset (templates + slot filling)
+model/extra_data.py     official-advisory scam messages, extra normal messages, UCI split, real test quotes
 model/regional_data.py  Tamil, Telugu, Kannada, Marathi and Gujarati scam and normal templates
-model/data/           UCI SMS normal messages (CC BY 4.0)
-model/train.py        trains both heads, evaluates on held-out patterns and real messages,
-                      writes the threshold curve, exports web/model.json
-web/kavach.js         on-device engine: exact JS port of the TF-IDF model + signal fusion
-web/model.json        exported model (vocab, idf, weights) and evaluation numbers
-web/index.html        prototype: scenario picker, phone pay screen, step ladder,
-                      "what the AI sees" panel, trusted payees
-web/quality.html      model quality page: metrics, threshold slider, chart, confusion matrix, per-language results
+model/data/             UCI SMS normal messages (CC BY 4.0)
+model/train.py          trains both heads, evaluates on held-out patterns and real messages,
+                        writes the threshold curve, exports web/model.json
+web/index.html          the app: home, scan, pay, message check, warnings, presenter panel
+web/app.js, app.css     app logic and styles
+web/upi.js              reads UPI QR links and builds the input for the engine
+web/kavach.js           on-device engine: exact JS port of the TF-IDF model + signal fusion
+web/i18n.js             all text in 8 languages
+web/model.json          exported model (vocab, idf, weights) and evaluation numbers
+web/payees.json         demo stand-in for payee facts a UPI app already has
+web/qr.html             demo QR codes to scan
+web/lab.html            every signal and weight, for explaining the model
+web/quality.html        model quality: metrics, threshold slider, chart, confusion matrix, per-language results
+web/manifest.webmanifest, sw.js, icons/   install to home screen, offline use, share target
+web/vendor/             jsQR (Apache 2.0) to read QR codes, qrcode-generator (MIT) to draw them
 ```
 
 ## Pilot (45 days)
@@ -241,7 +280,8 @@ web/quality.html      model quality page: metrics, threshold slider, chart, conf
 - Spoken warnings depend on the phone having a voice for that language; the text is always shown.
 - Very short messages with no money request (some job-offer lines) score low on the message alone.
 - Signal weights are hand-set until the pilot provides labelled outcomes.
-- The prototype simulates the pay screen; reading SMS, call state and screen sharing needs the real app's permissions.
+- The app simulates the payment; no money moves. Reading call state and screen sharing needs a native app's permissions, so the demo sets them from the presenter panel.
+- UPI ID age, scam reports and past payments come from a small demo file (`web/payees.json`), not from a live payee database.
 
 ## About me
 
