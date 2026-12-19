@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kavach · demo QR codes</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--blue:#1a2fb8;--ink:#0e1530;--mute:#5b6478;--line:#e2e6f0;--red:#d42a3f;--green:#12805c}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6fb;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:auto;padding:24px 16px 40px}
+h1{margin:0 0 4px;font-size:30px;color:var(--blue)}
+.lead{margin:0 0 20px;color:var(--mute)}
+.open{display:flex;gap:20px;align-items:center;background:var(--blue);color:#fff;border-radius:20px;padding:18px;margin-bottom:24px}
+.open .q{width:150px;height:150px;background:#fff;border-radius:12px;padding:6px;flex:none}
+.open b{font-size:22px;display:block}
+.open span{opacity:.9;overflow-wrap:anywhere}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{background:#fff;border-radius:18px;padding:16px;border:1px solid var(--line);text-align:center}
+.card .q{width:100%;max-width:220px;aspect-ratio:1;margin:auto}
+.q svg{width:100%;height:100%;display:block}
+.card b{display:block;font-size:18px;margin-top:10px}
+.card span{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.tag{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:99px;color:#fff}
+.tag.bad{background:var(--red)}.tag.ok{background:var(--green)}
+.card p{margin:8px 0 0;font-size:14px;text-align:left}
+.foot{margin-top:24px;font-size:14px;color:var(--mute)}
+a{color:var(--blue);font-weight:600}
+@media print{body{background:#fff}.open{color:#000;background:#fff;border:2px solid #000}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Scan these with Kavach</h1>
+  <p class="lead">Open the app on your phone, tap <b>Scan any QR</b>, and point it at a code. These are made-up payees based on reported scam patterns. No money moves.</p>
+  <div class="open">
+    <div class="q" id="appQr" role="img" aria-label="QR code to open the Kavach app"></div>
+    <div><b>1 · Open the app</b><span id="appUrl"></span></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="foot">Any real shop or friend's UPI QR works too: an unknown payee with nothing suspicious goes through without a warning. <a href="./">Back to the app</a></p>
+</main>
+<script src="upi.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script>
+{
+const svg = (text) => { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({cellSize: 4, margin: 2, scalable: true}); };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CODES = [
+  {bad: true, what: "Fake KYC desk", why: "Official-sounding name on a personal UPI ID, created 4 days ago, scam text in the note.",
+   upi: {vpa: "sbikyc.update@upi", name: "SBI KYC Desk", amount: 10, note: "KYC pending, account will be blocked today. Pay Rs 10 to verify"}},
+  {bad: true, what: "Power-cut threat", why: "Claims to be the electricity office, pays to a phone-number UPI ID, 6 scam reports.",
+   upi: {vpa: "9933221100@upi", name: "Electricity Bill Officer", amount: 1999, note: "Power will be disconnected tonight 9:30 pm. Pay pending bill now"}},
+  {bad: true, what: "Refund trick", why: "Asks you to pay to \"receive\" a refund. 14 scam reports, UPI ID 2 days old.",
+   upi: {vpa: "refund.desk2291@upi", name: "Refund Desk", amount: 4999, note: "Refund Rs 4999. Approve and enter UPI PIN to receive money"}},
+  {bad: true, what: "Task-job deposit", why: "Pay-to-unlock task job, a common I4C-reported scam.",
+   upi: {vpa: "viptask.earn@upi", name: "VIP Task Team", amount: 2000, note: "Deposit Rs 2000 to unlock VIP tasks, earn Rs 3000 daily"}},
+  {bad: false, what: "New tea stall", why: "First payment, new merchant, nothing else wrong: no warning.",
+   upi: {vpa: "chaitapri.blr@paytm", name: "Chai Tapri", merchantCode: "5812"}},
+  {bad: false, what: "Your kirana", why: "Paid 12 times before: trusted, pays straight through.",
+   upi: {vpa: "sharmakirana@upi", name: "Sharma Kirana", merchantCode: "5411"}},
+];
+const appUrl = location.origin + location.pathname.replace(/qr\.html$/, "");
+document.getElementById("appQr").innerHTML = svg(appUrl);
+document.getElementById("appUrl").textContent = appUrl;
+document.getElementById("grid").innerHTML = CODES.map((c, i) => `<div class="card">
+  <div class="q" role="img" aria-label="UPI QR for ${esc(c.upi.name)}">${svg(KavachUpi.makeUpi(c.upi))}</div>
+  <b>${i + 2} · ${esc(c.upi.name)}</b><span>${esc(c.upi.vpa)}${c.upi.amount ? " · ₹" + c.upi.amount.toLocaleString("en-IN") : ""}</span>
+  <span class="tag ${c.bad ? "bad" : "ok"}">${c.bad ? "Scam: " : "Safe: "}${esc(c.what)}</span>
+  <p>${esc(c.why)}</p></div>`).join("");
+}
+</script>
+</body>
+</html>
