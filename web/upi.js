@@ -10,21 +10,26 @@
   /** Returns the parsed payment, or null if this is not a valid UPI payment QR. */
   function parseUpi(text) {
     const s = String(text || "").trim();
-    if (s.length > 2000 || !/^upi:\/\/pay\?/i.test(s)) return null;
+    if (s.length > 2000 || !/^upi:\/\/pay\/?\?/i.test(s)) return null;
     const p = {};
     for (const part of s.slice(s.indexOf("?") + 1).split("&")) {
       const i = part.indexOf("=");
       if (i < 1) continue;
-      let v = part.slice(i + 1);
-      try { v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e) { return null; }
-      const k = part.slice(0, i).toLowerCase();
-      if (k in p) return null;                 // a repeated field is a sign of a tampered QR
-      p[k] = v;
+      let v = part.slice(i + 1).replace(/\+/g, " ");
+      try { v = decodeURIComponent(v); } catch (e) { /* real QRs sometimes carry a bare "%": keep the raw text */ }
+      const k = part.slice(0, i).toLowerCase().trim();
+      if (k in p) {
+        // Two payees or two amounts is the classic tampered-QR trick. Other repeats are just sloppy QRs.
+        if (["pa", "pn", "am"].includes(k) && p[k] !== v) return null;
+        continue;
+      }
+      p[k] = v.trim();
     }
     if (!p.pa || !VPA_RE.test(p.pa)) return null;
     if (p.cu && p.cu.toUpperCase() !== "INR") return null;
-    if (p.am && !(/^\d{1,7}(\.\d{1,2})?$/.test(p.am) && Number(p.am) > 0)) return null;
-    if (p.mc && !/^\d{4}$/.test(p.mc)) return null;
+    if (p.am && !/^\d{1,7}(\.\d{1,2})?$/.test(p.am)) return null;
+    if (p.am && Number(p.am) === 0) p.am = "";            // "am=0.00" means "you enter the amount"
+    if (p.mc && (!/^\d{4}$/.test(p.mc) || p.mc === "0000")) p.mc = "";  // malformed, or 0000 = personal QR
     return {
       vpa: p.pa.toLowerCase(),
       name: (p.pn || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 80),

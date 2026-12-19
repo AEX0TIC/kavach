@@ -124,14 +124,39 @@ $("langs").addEventListener("click", (e) => { const b = e.target.closest("[data-
 let stream = null, scanning = false, detector = null;
 const grab = document.createElement("canvas");
 const gctx = grab.getContext("2d", {willReadFrequently: true});
+// The browser's own QR reader where it exists. On some Android phones it exists but
+// never finds anything, so jsQR always runs as well when it comes back empty.
+let detectorReady = null;
 function getDetector() {
-  if (detector === null && "BarcodeDetector" in window) { try { detector = new BarcodeDetector({formats: ["qr_code"]}); } catch (e) { detector = false; } }
+  if (detector === null) {
+    detector = false;
+    if ("BarcodeDetector" in window) {
+      detectorReady = Promise.resolve(BarcodeDetector.getSupportedFormats ? BarcodeDetector.getSupportedFormats() : ["qr_code"])
+        .then((f) => { if (f.includes("qr_code")) detector = new BarcodeDetector({formats: ["qr_code"]}); })
+        .catch(() => { detector = false; });
+    }
+  }
   return detector || null;
+}
+async function nativeRead(src) {
+  const d = getDetector(); if (!d) return null;
+  try { const c = await d.detect(src); return (c[0] && c[0].rawValue) || null; } catch (e) { return null; }
+}
+function jsqrRead(src, w, h, maxSide, mode) {
+  if (!window.jsQR || !w || !h) return null;
+  const s = Math.min(1, maxSide / Math.max(w, h));
+  grab.width = Math.round(w * s); grab.height = Math.round(h * s);
+  gctx.drawImage(src, 0, 0, grab.width, grab.height);
+  const r = jsQR(gctx.getImageData(0, 0, grab.width, grab.height).data, grab.width, grab.height, {inversionAttempts: mode});
+  return r && r.data;
 }
 async function startCamera() {
   $("scanHint").textContent = t().scanHint;
+  stopCamera(); getDetector();
   try {
-    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment", width: {ideal: 1280}}, audio: false});
+    const st = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment", width: {ideal: 1280}}, audio: false});
+    if (onScreen() !== "sScan") { st.getTracks().forEach((tr) => tr.stop()); return; }
+    stream = st;
     const v = $("video"); v.srcObject = stream; await v.play();
     scanning = true; requestAnimationFrame(scanFrame);
   } catch (e) { $("scanHint").textContent = t().noCam; }
@@ -146,39 +171,42 @@ async function scanFrame() {
   const v = $("video");
   if (v.readyState >= 2 && v.videoWidth) {
     try {
-      let text = null; const d = getDetector();
-      if (d) { const codes = await d.detect(v); text = codes[0] && codes[0].rawValue; }
-      else if (window.jsQR) {
-        const s = Math.min(1, 720 / v.videoWidth);
-        grab.width = Math.round(v.videoWidth * s); grab.height = Math.round(v.videoHeight * s);
-        gctx.drawImage(v, 0, 0, grab.width, grab.height);
-        const r = jsQR(gctx.getImageData(0, 0, grab.width, grab.height).data, grab.width, grab.height, {inversionAttempts: "dontInvert"});
-        text = r && r.data;
-      }
-      if (text) { if (navigator.vibrate) navigator.vibrate(40); stopCamera(); handleQr(text, true); return; }
+      let text = await nativeRead(v);
+      if (!text && scanning) text = jsqrRead(v, v.videoWidth, v.videoHeight, 640, "dontInvert");
+      if (text && scanning) { if (navigator.vibrate) navigator.vibrate(40); stopCamera(); handleQr(text, true); return; }
     } catch (e) { /* keep scanning */ }
   }
   setTimeout(() => requestAnimationFrame(scanFrame), 120);
 }
 async function readImage(file) {
-  if (!file || !/^image\//.test(file.type) || file.size > 15e6) { toast(t().noQrFound, true); return; }
+  // Camera photos sometimes come with no type, so only reject things that are clearly not images.
+  if (!file || (file.type && !/^image\//.test(file.type)) || file.size > 25e6) { toast(t().noQrFound, true); return; }
   try {
-    const img = await createImageBitmap(file);
-    let text = null; const d = getDetector();
-    if (d) { try { const c = await d.detect(img); text = c[0] && c[0].rawValue; } catch (e) { /* fall back */ } }
-    if (!text && window.jsQR) {
-      const s = Math.min(1, 1400 / Math.max(img.width, img.height));
-      grab.width = Math.round(img.width * s); grab.height = Math.round(img.height * s);
-      gctx.drawImage(img, 0, 0, grab.width, grab.height);
-      const r = jsQR(gctx.getImageData(0, 0, grab.width, grab.height).data, grab.width, grab.height, {inversionAttempts: "attemptBoth"});
-      text = r && r.data;
-    }
+    getDetector(); if (detectorReady) await detectorReady;
+    const img = await loadImage(file);
+    const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
+    let text = await nativeRead(img);
+    // A phone photo is large and the QR may be small in it: try a few sizes.
+    for (const side of [1000, 1600, 700]) { if (text) break; text = jsqrRead(img, w, h, side, "attemptBoth"); }
+    if (img.close) img.close();
     if (text) handleQr(text, true); else toast(t().noQrFound, true);
   } catch (err) { toast(t().noQrFound, true); }
 }
 ["fileGallery", "fileCam"].forEach((id) => $(id).addEventListener("change", (e) => {
   const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) readImage(f);
 }));
+function loadImage(file) {
+  if (window.createImageBitmap) return createImageBitmap(file, {imageOrientation: "from-image"}).catch(() => createImageBitmap(file)).catch(() => viaImg(file));
+  return viaImg(file);
+}
+function viaImg(file) {
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(url); ok(im); };
+    im.onerror = () => { URL.revokeObjectURL(url); bad(new Error("image")); };
+    im.src = url;
+  });
+}
 // Laptop: drop a QR image on the phone.
 const app = $("app");
 app.addEventListener("dragover", (e) => { e.preventDefault(); app.classList.add("drag"); });
