@@ -3,7 +3,11 @@
  * 1. Message model: multilingual char n-gram TF-IDF + logistic regression
  *    (trained in model/train.py) -> P(scam) and the scam playbook.
  * 2. Transaction signals Paytm already has at the pay screen.
- * 3. Fusion: weighted sum in log-odds space -> one risk score + reasons.
+ * 3. Payee model: gradient-boosted trees (model/train_payee.py) score the
+ *    receiving account's activity -> P(mule account).
+ * 4. QR checks: name on the QR vs bank-verified name, fake shop QR, "scan to
+ *    receive money" trick, unknown bank handle, look-alike letters.
+ * 5. Fusion: weighted sum in log-odds space -> one risk score + reasons.
  * Fusion weights are hand-set priors; the 45-day pilot learns them from
  * labelled outcomes (reported fraud, cancelled payments).
  */
@@ -54,7 +58,19 @@
     return { pScam, type: model.type.classes[best], typeConf: e[best] / s };
   }
 
-  // ---- 2 + 3. signal fusion ----
+  // ---- payee model: gradient-boosted trees over the receiving account's features ----
+  function payeeRisk(pm, f) {
+    if (!pm || !f) return null;
+    let raw = pm.init;
+    for (const t of pm.trees) {
+      let i = 0;
+      while (t.l[i] !== -1) i = f[t.f[i]] <= t.t[i] ? t.l[i] : t.r[i];
+      raw += pm.lr * t.v[i];
+    }
+    return 1 / (1 + Math.exp(-raw));
+  }
+
+  // ---- signal fusion ----
   const logit = (p) => Math.log(p / (1 - p));
   const W = {
     base: -3.2,
@@ -69,6 +85,12 @@
     nameMismatch: 1.2,       // claims to be a business/govt, VPA is a personal number
     lateNight: 0.4,
     trustedPayee: -2.0,      // paid this payee many times before
+    payee: 0.8,              // multiplied by logit(P(mule)), clipped to [-1, 4]
+    qrName: 1.8,             // QR name differs from the bank-verified name on a personal account
+    fakeMerchant: 1.2,       // shop QR (merchant code) that pays a personal account
+    receiveTrick: 1.6,       // QR/note promises money "to receive"
+    unknownHandle: 0.8,      // @handle that no UPI bank or app issues
+    lookalike: 1.5,          // look-alike letters from another script in the name
   };
 
   function assess(model, tx) {
@@ -85,8 +107,20 @@
     const trusted = tx.pastPaymentsToPayee >= 3 || !!tx.userTrusted;
     add("trustedPayee", trusted ? W.trustedPayee : 0, { n: tx.pastPaymentsToPayee, marked: !!tx.userTrusted });
     add("newPayee", tx.pastPaymentsToPayee === 0 && !tx.userTrusted ? W.newPayee : 0);
-    add("youngPayee", tx.payeeAgeDays !== null && tx.payeeAgeDays <= 7 ? W.youngPayee : 0, { days: tx.payeeAgeDays });
-    add("reports", tx.payeeReports > 0 ? W.reports * Math.log2(1 + tx.payeeReports) : 0, { n: tx.payeeReports });
+    // With the payee model, account age and reports are already among its features.
+    if (tx.payeeMule != null) {
+      const p = Math.min(0.995, Math.max(0.005, tx.payeeMule));
+      add("payee", W.payee * Math.max(-1, Math.min(4, logit(p))), { p: tx.payeeMule, ...(tx.payeeFacts || {}) });
+    } else {
+      add("youngPayee", tx.payeeAgeDays !== null && tx.payeeAgeDays <= 7 ? W.youngPayee : 0, { days: tx.payeeAgeDays });
+      add("reports", tx.payeeReports > 0 ? W.reports * Math.log2(1 + tx.payeeReports) : 0, { n: tx.payeeReports });
+    }
+    const q = tx.qr || {};
+    add("qrName", q.nameMismatch ? W.qrName : 0, q.nameMismatch);
+    add("fakeMerchant", q.fakeMerchant ? W.fakeMerchant : 0);
+    add("receiveTrick", q.receiveTrick ? W.receiveTrick : 0);
+    add("unknownHandle", q.unknownHandle ? W.unknownHandle : 0, { h: q.unknownHandle });
+    add("lookalike", q.lookalike ? W.lookalike : 0);
     const ratio = tx.amount / Math.max(1, tx.usualAmount);
     add("amountSpike", ratio > 3 ? Math.min(2.5, W.amountSpike * Math.log2(ratio / 3 + 1)) : 0, { x: ratio });
     add("onCall", tx.onCallMinutes > 0 ? W.onCall : 0, { m: tx.onCallMinutes });
@@ -103,6 +137,6 @@
     return { risk, level, msg, parts, ratio };
   }
 
-  root.Kavach = { analyzeMessage, assess, charWbNgrams, W };
+  root.Kavach = { analyzeMessage, assess, payeeRisk, charWbNgrams, W };
   if (typeof module !== "undefined") module.exports = root.Kavach;
 })(typeof window !== "undefined" ? window : globalThis);

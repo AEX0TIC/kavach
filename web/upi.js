@@ -1,27 +1,35 @@
-/* Reads a UPI QR (upi://pay?pa=...&pn=...&am=...&tn=...&mc=...) and turns it,
- * plus what the app knows about the payee and the phone, into the input for
- * Kavach.assess(). Runs in the browser and in Node (for tests). */
+/* Reads a UPI QR (upi://pay?pa=...&pn=...&am=...&tn=...&mc=...), checks it for
+ * signs of a fake or tampered QR, and turns it, plus what the app knows about
+ * the payee and the phone, into the input for Kavach.assess().
+ * Runs in the browser and in Node (for tests). */
 (function (root) {
   "use strict";
 
+  const VPA_RE = /^[a-z0-9][a-z0-9.\-_]{1,255}@[a-z][a-z0-9]{1,63}$/i;
+
+  /** Returns the parsed payment, or null if this is not a valid UPI payment QR. */
   function parseUpi(text) {
     const s = String(text || "").trim();
-    if (!/^upi:\/\/(pay|collect)\?/i.test(s)) return null;
+    if (s.length > 2000 || !/^upi:\/\/pay\?/i.test(s)) return null;
     const p = {};
     for (const part of s.slice(s.indexOf("?") + 1).split("&")) {
       const i = part.indexOf("=");
       if (i < 1) continue;
       let v = part.slice(i + 1);
-      try { v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e) { /* keep raw */ }
-      p[part.slice(0, i).toLowerCase()] = v;
+      try { v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e) { return null; }
+      const k = part.slice(0, i).toLowerCase();
+      if (k in p) return null;                 // a repeated field is a sign of a tampered QR
+      p[k] = v;
     }
-    if (!p.pa || !/^[\w.\-]{2,256}@[a-z][\w]{1,64}$/i.test(p.pa)) return null;
-    const am = Number(p.am);
+    if (!p.pa || !VPA_RE.test(p.pa)) return null;
+    if (p.cu && p.cu.toUpperCase() !== "INR") return null;
+    if (p.am && !(/^\d{1,7}(\.\d{1,2})?$/.test(p.am) && Number(p.am) > 0)) return null;
+    if (p.mc && !/^\d{4}$/.test(p.mc)) return null;
     return {
       vpa: p.pa.toLowerCase(),
-      name: (p.pn || "").trim().slice(0, 80),
-      amount: p.am && am > 0 ? am : null,
-      note: (p.tn || "").trim().slice(0, 200),
+      name: (p.pn || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 80),
+      amount: p.am ? Number(p.am) : null,
+      note: (p.tn || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200),
       merchantCode: (p.mc || "").trim(),
     };
   }
@@ -35,36 +43,86 @@
     return "upi://pay?" + q.toString().replace(/\+/g, "%20").replace(/%40/g, "@");
   }
 
+  // Handles issued by UPI apps and banks (NPCI's published list, most used ones).
+  const HANDLES = new Set(("okaxis okhdfcbank okicici oksbi okbizaxis okbizicici ybl ibl axl paytm ptyes ptaxis pthdfc ptsbi " +
+    "apl yapl rapl upi sbi icici hdfcbank axisbank kotak kmbl fbpe yesbank yesbankltd ikwik freecharge pockets " +
+    "idfcfirst idfcbank indus federal barodampay pnb cnrb unionbank uboi boi aubank rbl dbs airtel jio superyes " +
+    "slc naviaxis jupiteraxis waicici waaxis wahdfcbank wasbi abfspay timecosmos kbl kvb sib citi hsbc sc " +
+    "postbank indianbank iob centralbank mahb ucobank psb equitas ujjivan fino nsdl").split(" "));
+  const handleOf = (vpa) => String(vpa).split("@")[1] || "";
+  const knownHandle = (vpa) => HANDLES.has(handleOf(vpa).toLowerCase());
+
   // Names that claim to be a bank, government office, utility or support desk.
-  const OFFICIAL = /\b(sbi|hdfc|icici|axis|pnb|kotak|canara|baroda|rbi|reserve bank|bank|police|cbi|cyber ?cell|court|customs|income ?tax|gst|electricity|bijli|bescom|power|kyc|refund|support|customer ?care|helpline|desk|officer|verification|government|govt|trai|uidai|aadhaar|courier|india post)\b/i;
+  const OFFICIAL = /\b(sbi|hdfc|icici|axis|pnb|kotak|canara|baroda|rbi|reserve bank|bank|police|cbi|cyber ?cell|court|customs|income ?tax|gst|electricity|bijli|bescom|power|kyc|refund|support|customer ?care|helpline|desk|officer|verification|government|govt|trai|uidai|aadhaar|courier|india post|army|lottery|kbc)\b/i;
   const officialClaim = (name) => { const m = String(name || "").match(OFFICIAL); return m ? m[0] : ""; };
 
-  /** upi: parsed QR. ctx: {directory, trusted, message, amount, usualAmount, isCollect, callMinutes, screenShare, now} */
+  // "Pay to receive" wording: scanning a QR or entering a PIN never brings money in.
+  const RECEIVE = /\b(receive|refund|cashback|claim|reward|prize|won|winning|credit(ed)? to you)\b|पाने|प्राप्त|रिफंड|कैशबैक|ইনাম|রিফান্ড|ரீஃபண்ட்|రీఫండ్|ರೀಫಂಡ್|રિફંડ|ਰਿਫੰਡ|ରିଫଣ୍ଡ|റീഫണ്ട്/i;
+
+  // Latin letters mixed with look-alike Cyrillic or Greek letters ("SBІ" with a Cyrillic І).
+  const lookalike = (s) => /[A-Za-z]/.test(s) && /[\u0370-\u03ff\u0400-\u04ff]/.test(s);
+
+  const words = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[^a-z\s]/g, " ").split(/\s+/)
+    .filter((w) => w.length >= 3 && !["the", "and", "store", "shop", "pvt", "ltd", "limited", "services", "kumar", "bhai"].includes(w));
+  /** Does the name on the QR plausibly belong to the bank account holder? */
+  function namesMatch(qrName, bankName) {
+    if (!qrName || !bankName) return true;
+    const a = words(qrName), b = new Set(words(bankName));
+    if (!a.length || !b.size) return true;
+    return a.some((w) => b.has(w) || [...b].some((x) => x.startsWith(w.slice(0, 4)) && w.length >= 4));
+  }
+
+  /** Checks on the QR itself. entry: directory facts for this UPI ID (or undefined). */
+  function qrChecks(upi, entry, fromQr) {
+    const out = {};
+    if (!knownHandle(upi.vpa)) out.unknownHandle = handleOf(upi.vpa);
+    if (fromQr && entry && entry.kind === "person" && upi.name && !namesMatch(upi.name, entry.bank))
+      out.nameMismatch = { qr: upi.name, bank: entry.bank };
+    if (fromQr && upi.merchantCode && entry && entry.kind === "person") out.fakeMerchant = true;
+    if (RECEIVE.test(upi.note) || (fromQr && RECEIVE.test(upi.name))) out.receiveTrick = true;
+    if (lookalike(upi.name) || lookalike(upi.vpa)) out.lookalike = true;
+    return out;
+  }
+
+  /** upi: parsed QR. ctx: {db, payeeModel, trusted, message, amount, usualAmount, isCollect, callMinutes, screenShare, fromQr, extraReports, now} */
   function buildTx(upi, ctx) {
-    const d = (ctx.directory || {})[upi.vpa] || {};
+    const db = ctx.db || { accounts: {}, contacts: {} };
+    const a = (db.accounts || {})[upi.vpa];
+    const c = (db.contacts || {})[upi.vpa];
+    const qr = qrChecks(upi, a, !!ctx.fromQr);
     const claim = officialClaim(upi.name);
-    const isMerchant = !!upi.merchantCode || d.type === "merchant";
+    const isMerchant = !!upi.merchantCode || (a && a.kind === "merchant");
     const hour = (ctx.now || new Date()).getHours();
+    const extra = ctx.extraReports || 0;
+    let payeeMule = null, payeeFacts = null;
+    if (a && a.f && ctx.payeeModel && root.Kavach) {
+      const f = a.f.slice();
+      f[12] += extra;                                   // reports added from this phone
+      payeeMule = root.Kavach.payeeRisk(ctx.payeeModel, f);
+      payeeFacts = { days: a.age, payers: f[3], states: f[4], hold: Math.round(Math.pow(10, f[9]) - 1), reports: f[12] };
+    }
+    const past = c ? c.paid : (a && a.past) || 0;
     return {
-      claim, isMerchant, known: !!(ctx.directory || {})[upi.vpa],
+      claim, isMerchant, known: !!a, contact: c || null, account: a || null, qr,
       tx: {
         message: [ctx.message, upi.note].filter((x) => x && x.trim()).join("\n"),
         amount: ctx.amount || upi.amount || 0,
         usualAmount: ctx.usualAmount || 600,
-        pastPaymentsToPayee: d.past || 0,
-        payeeAgeDays: d.age ?? null,
-        payeeReports: d.reports || 0,
+        pastPaymentsToPayee: past,
+        payeeAgeDays: a ? a.age : null,
+        payeeReports: (a ? a.reports : 0) + extra,
+        payeeMule, payeeFacts, qr,
         isCollect: !!ctx.isCollect,
         // An official-sounding name on a UPI ID that is not a registered merchant.
         nameMismatch: !!claim && !isMerchant,
         screenShare: !!ctx.screenShare,
         onCallMinutes: ctx.callMinutes || 0,
         lateNight: hour >= 23 || hour < 5,
-        userTrusted: Object.prototype.hasOwnProperty.call(ctx.trusted || {}, upi.vpa),
+        userTrusted: !!c || Object.prototype.hasOwnProperty.call(ctx.trusted || {}, upi.vpa),
       },
     };
   }
 
-  root.KavachUpi = { parseUpi, makeUpi, officialClaim, buildTx };
+  root.KavachUpi = { parseUpi, makeUpi, officialClaim, qrChecks, namesMatch, knownHandle, buildTx };
   if (typeof module !== "undefined") module.exports = root.KavachUpi;
 })(typeof window !== "undefined" ? window : globalThis);
