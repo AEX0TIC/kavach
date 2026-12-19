@@ -79,8 +79,12 @@
     if (msg) add("message", W.message * Math.max(-3, Math.min(4, logit(Math.min(0.995, Math.max(0.005, msg.pScam))))),
       { p: msg.pScam, type: msg.type });
     add("collect", tx.isCollect ? W.collect : 0);
-    add("trustedPayee", tx.pastPaymentsToPayee >= 3 ? W.trustedPayee : 0, { n: tx.pastPaymentsToPayee });
-    add("newPayee", tx.pastPaymentsToPayee === 0 ? W.newPayee : 0);
+    // Trusted: paid 3+ times, or the user tapped "This is safe" on an earlier warning.
+    // Trust lowers the score but never switches checks off: strong signals together
+    // (collect request, screen sharing, live call, scam reports) still reach "Stop".
+    const trusted = tx.pastPaymentsToPayee >= 3 || !!tx.userTrusted;
+    add("trustedPayee", trusted ? W.trustedPayee : 0, { n: tx.pastPaymentsToPayee, marked: !!tx.userTrusted });
+    add("newPayee", tx.pastPaymentsToPayee === 0 && !tx.userTrusted ? W.newPayee : 0);
     add("youngPayee", tx.payeeAgeDays !== null && tx.payeeAgeDays <= 7 ? W.youngPayee : 0, { days: tx.payeeAgeDays });
     add("reports", tx.payeeReports > 0 ? W.reports * Math.log2(1 + tx.payeeReports) : 0, { n: tx.payeeReports });
     const ratio = tx.amount / Math.max(1, tx.usualAmount);
@@ -92,6 +96,8 @@
 
     const z = W.base + parts.reduce((s, p) => s + p.value, 0);
     const risk = sigmoid(z);
+    // Three steps, never a hard block: safe = pay silently, caution = one-tap confirm,
+    // block = full warning with a 10-second pause. The user always decides.
     const level = risk >= 0.7 ? "block" : risk >= 0.35 ? "caution" : "safe";
     parts.sort((a, b) => b.value - a.value);
     return { risk, level, msg, parts, ratio };

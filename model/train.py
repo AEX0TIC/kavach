@@ -1,7 +1,7 @@
 """Train Kavach's multilingual scam classifier and export it for the browser.
 
 Two heads share one char_wb n-gram TF-IDF (works across English, Hinglish,
-Hindi and Bengali):
+Hindi, Bengali, Tamil, Telugu, Kannada, Marathi and Gujarati):
   * scam head  - binary: is this message trying to scam the user?
   * type head  - which scam playbook (KYC, digital arrest, refund-collect, ...)
 Output: ../web/model.json, read by kavach.js in the browser.
@@ -19,16 +19,17 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold
 from dataset import build
 from extra_data import extra_rows, uci_ham_split, OFFICIAL_QUOTES
+from regional_data import regional_rows, LANG_NAME
 
 SEED_ONLY = "--seed-only" in sys.argv
 
-rows = build() + ([] if SEED_ONLY else extra_rows())
+rows = build() + ([] if SEED_ONLY else extra_rows() + regional_rows())
 X = [r[0] for r in rows]; y = np.array([r[1] for r in rows]); g = [r[2] for r in rows]
 yb = (y != "legit").astype(int)
 
 # --seed-only reproduces the original model exactly (C=4, 2,500 features).
 # The new settings were picked on held-out patterns only, never on the real test sets.
-C_REG, MAX_FEATURES = (4, 2500) if SEED_ONLY else (10, 4000)
+C_REG, MAX_FEATURES = (4, 2500) if SEED_ONLY else (10, int(os.environ.get("KAVACH_MAXF", 4000)))
 
 def vec():
     return TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4), max_features=MAX_FEATURES,
@@ -39,13 +40,26 @@ def clf():
 
 # 1. Held-out patterns: whole templates held out -> scored only on phrasings never seen.
 tp = fp = fn = tn = 0
+oof = np.zeros(len(X))  # out-of-fold P(scam), for the threshold curve
 for tr, te in GroupKFold(n_splits=5).split(X, y, g):
     v = vec(); c = clf()
     c.fit(v.fit_transform([X[i] for i in tr]), yb[tr])
-    p = c.predict_proba(v.transform([X[i] for i in te]))[:, 1] > 0.5
+    oof[te] = c.predict_proba(v.transform([X[i] for i in te]))[:, 1]
+    p = oof[te] > 0.5
     t = yb[te] == 1
     tp += (p & t).sum(); fp += (p & ~t).sum(); fn += (~p & t).sum(); tn += (~p & ~t).sum()
 P, R, FA = tp / (tp + fp), tp / (tp + fn), fp / (fp + tn)
+
+# Per-language held-out results for the regional languages (group prefix = language code).
+by_lang = []
+for code, name in LANG_NAME.items():
+    idx = np.array([i for i, gr in enumerate(g) if gr.startswith(code + ":")], dtype=int)
+    if not len(idx):
+        continue
+    pr = oof[idx] > 0.5; t = yb[idx] == 1
+    by_lang.append({"lang": name, "recall": round(float((pr & t).sum() / max(1, t.sum())), 3),
+                    "false_alarm": round(float((pr & ~t).sum() / max(1, (~t).sum())), 3),
+                    "n_scam": int(t.sum()), "n_safe": int((~t).sum())})
 
 # 2. Final model on all training data.
 v = vec(); M = v.fit_transform(X)
@@ -56,7 +70,19 @@ pscam = lambda texts: scam.predict_proba(v.transform(texts))[:, 1]
 
 # 3. Real-message tests (never trained on).
 _, uci_test = uci_ham_split()
-uci_fa = float((pscam(uci_test) > 0.5).mean())
+uci_p = pscam(uci_test)
+uci_fa = float((uci_p > 0.5).mean())
+
+# Threshold curve: how precision, recall and false alarms trade off.
+curve = []
+for th in np.round(np.arange(0.05, 0.96, 0.05), 2):
+    pr = oof > th; t = yb == 1
+    ctp, cfp, cfn, ctn = (pr & t).sum(), (pr & ~t).sum(), (~pr & t).sum(), (~pr & ~t).sum()
+    curve.append({"t": float(th), "precision": round(float(ctp / max(1, ctp + cfp)), 3),
+                  "recall": round(float(ctp / max(1, ctp + cfn)), 3),
+                  "false_alarm": round(float(cfp / max(1, cfp + ctn)), 3),
+                  "uci_false_alarm": round(float((uci_p > th).mean()), 4),
+                  "tp": int(ctp), "fp": int(cfp), "fn": int(cfn), "tn": int(ctn)})
 q_text = [q[0] for q in OFFICIAL_QUOTES]
 q_p = pscam(q_text)
 q_type = typ.predict(v.transform(q_text))
@@ -66,7 +92,9 @@ q_caught = int((q_p > 0.5).sum())
 
 print(f"data: {'seed templates only' if SEED_ONLY else 'seed + extra'} | samples {len(X)} | patterns {len(set(g))}")
 print(f"held-out patterns: precision {P:.3f} recall {R:.3f} false-alarm rate {FA:.3f}")
-print(f"real normal SMS (UCI, {len(uci_test)} unseen): false-alarm rate {uci_fa:.3f}")
+print(f"real normal SMS (UCI, {len(uci_test)} unseen): false-alarm rate {uci_fa:.4f} ({int((uci_p > 0.5).sum())} messages)")
+for b in by_lang:
+    print(f"   held-out {b['lang']:<9} recall {b['recall']:.3f} false-alarm {b['false_alarm']:.3f}")
 print(f"official quoted scams: {q_caught}/{len(q_text)} caught")
 for q in quotes:
     print(f"   p={q['p_scam']:.3f} type={q['type']:<18} expected={q['expected']:<18} {q['text']}")
@@ -82,9 +110,11 @@ out = {
     "type": {"classes": list(typ.classes_), "coef": [r3(row) for row in typ.coef_],
              "intercept": r3(typ.intercept_)},
     "eval": {"precision": round(float(P), 2), "recall": round(float(R), 2),
-             "false_alarm": round(float(FA), 3), "uci_false_alarm": round(uci_fa, 3),
+             "false_alarm": round(float(FA), 3), "uci_false_alarm": round(uci_fa, 4), "uci_false_alarm_n": int((uci_p > 0.5).sum()),
              "uci_test_n": len(uci_test), "quotes_caught": q_caught, "quotes_n": len(q_text),
-             "n_samples": len(X), "n_templates": len(set(g))},
+             "n_samples": len(X), "n_templates": len(set(g)),
+             "confusion": {"tp": int(tp), "fp": int(fp), "fn": int(fn), "tn": int(tn)},
+             "curve": curve, "quotes": quotes, "by_lang": by_lang},
 }
 here = os.path.dirname(os.path.abspath(__file__))
 json.dump(out, open(os.path.join(here, "..", "web", "model.json"), "w", encoding="utf-8"),
@@ -92,7 +122,13 @@ json.dump(out, open(os.path.join(here, "..", "web", "model.json"), "w", encoding
 
 tests = ["Your KYC expired, update now at bit.ly/x or account blocked",
          "Bhai paise bhej diye, check kar lena",
-         "আপনি ডিজিটাল অ্যারেস্টে আছেন, টাকা পাঠান"]
+         "আপনি ডিজিটাল অ্যারেস্টে আছেন, টাকা পাঠান",
+         # regional demo messages, worded differently from the training templates
+         "ನಿಮ್ಮ SBI ಖಾತೆಯ KYC ಬಾಕಿ ಇದೆ. 24 ಗಂಟೆಗಳಲ್ಲಿ ನಿಮ್ಮ UPI ಸ್ಥಗಿತಗೊಳ್ಳುತ್ತದೆ. ಈಗಲೇ ಲಿಂಕ್ ಕ್ಲಿಕ್ ಮಾಡಿ sbi-kyc-verify.in",
+         "பகுதி நேர வேலை: யூடியூப் வீடியோக்களை லைக் செய்து தினமும் 3000 ரூபாய் சம்பாதிக்கலாம். VIP டாஸ்க்குக்கு 2,000 ரூபாய் கட்டுங்கள்",
+         "అమ్మా, నెల ఖర్చులకు 3000 పంపాను, చూసుకో",
+         "तुमच्या नावावर कुरिअरमध्ये ड्रग्स सापडले आहेत. पोलीस व्हिडिओ कॉलवर आहेत, कोणालाही सांगू नका आणि 50,000 रुपये पाठवा",
+         "ભાઈ, કાલે મળીએ. ચા ના પૈસા મેં આપી દીધા"]
 ref = {t: round(float(pscam([t])[0]), 4) for t in tests}
 json.dump(ref, open(os.path.join(here, "ref_probs.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("ref probs", ref)

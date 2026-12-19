@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kavach scam guard</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--mute:light-dark(#525a6e,#9aa3bb);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d6ddf3,#273052);--cob:#1240e0;--red:#d7263d;--amb:#c77700;--grn:#13865b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans Devanagari","Noto Sans Bengali",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.num{font-family:"Space Grotesk",Inter,"Noto Sans Devanagari","Noto Sans Bengali",sans-serif;line-height:1.1;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Gujarati",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,"Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Gujarati",sans-serif;line-height:1.1;margin:0}
 button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--zone);padding:0 14px}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
@@ -45,6 +45,11 @@ textarea{min-height:96px;resize:vertical}
 .tog input{width:20px;height:20px;accent-color:var(--cob)}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
+.trust{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.trust li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 10px;font-size:14px}
+.trust li span{overflow-wrap:anywhere}
+.trust li button{min-height:36px;font-size:13px;padding:0 10px}
+.trust .empty{color:var(--mute);background:none;border-style:dashed;padding:8px 10px}
 </style>
 <main>
 <section class="panel" aria-labelledby="scnH">
@@ -68,8 +73,12 @@ textarea{min-height:96px;resize:vertical}
   <label class="tog"><input type="checkbox" id="mismatch"> Claims to be a business or office, UPI ID is a personal number</label>
   <label class="tog"><input type="checkbox" id="share"> Screen-sharing app running</label>
   <div class="row2"><div><label for="call">On a live call (minutes)</label><input id="call" type="number" min="0"></div>
-  <div><label for="lang">Warning language</label><select id="lang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option></select></div></div>
+  <div><label for="lang">Warning language</label><select id="lang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="kn">ಕನ್ನಡ</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option></select></div></div>
   <p class="note">Scenarios are made-up examples based on publicly reported scam patterns.</p>
+  <h3 style="font-size:15px;margin:16px 0 4px">Trusted payees</h3>
+  <p class="note" style="margin-top:0">Added when the user taps "This is safe" on a "Check first" warning. Trust lowers the score but never switches checks off.</p>
+  <ul class="trust" id="trustList"></ul>
+  <p class="note" id="faCount"></p>
 </section>
 
 <style>
@@ -142,21 +151,35 @@ textarea{min-height:96px;resize:vertical}
 .sig span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin-top:6px}
 .kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.steps li{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;opacity:.55;transition:opacity .2s}
+.steps li b{display:block;font-size:13.5px}
+.steps li span{color:var(--mute)}
+.steps li.on{opacity:1;background:var(--bg)}
+.steps li[data-l=safe].on{border-left-color:var(--grn)}.steps li[data-l=caution].on{border-left-color:var(--amb)}.steps li[data-l=block].on{border-left-color:var(--red)}
+.qlink{display:inline-block;margin-top:10px;font-weight:600;color:var(--cob)}
 </style>
 <section class="panel" aria-labelledby="whyH">
   <h2 id="whyH">2 · What the AI sees</h2>
   <div class="num riskN" id="riskN">–</div>
   <div class="gauge" aria-hidden="true"><i id="needle" style="left:0"></i></div>
   <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mute)"><span>Safe</span><span>Check</span><span>Stop</span></div>
+  <h3 style="font-size:15px;margin:18px 0 6px">What the user sees</h3>
+  <ol class="steps" id="steps">
+    <li data-l="safe"><b>Under 35% · Pays straight through</b><span>No warning. Most payments land here.</span></li>
+    <li data-l="caution"><b>35–70% · One tap to confirm</b><span>Short reason, "Yes, pay" or "This is safe". No waiting.</span></li>
+    <li data-l="block"><b>Over 70% · Full warning</b><span>Reasons read aloud, 10-second pause, "Ask family first". Never a hard block.</span></li>
+  </ol>
   <h3 style="font-size:15px;margin:18px 0 6px">Message model</h3>
   <dl class="kv">
     <dt>Scam probability</dt><dd id="mP">no message</dd>
     <dt>Playbook</dt><dd id="mT">–</dd>
-    <dt>Languages</dt><dd>English, Hinglish, हिन्दी, বাংলা in one model</dd>
+    <dt>Languages</dt><dd>English, Hinglish, हिन्दी, বাংলা, தமிழ், తెలుగు, ಕನ್ನಡ, मराठी, ગુજરાતી in one model</dd>
   </dl>
   <h3 style="font-size:15px;margin:18px 0 6px">How each signal moved the risk</h3>
   <div id="sigs"></div>
   <p class="note" id="evalNote"></p>
+  <a class="qlink" href="quality.html">See model quality and the threshold trade-off →</a>
 </section>
 </main>
 
@@ -169,7 +192,7 @@ textarea{min-height:96px;resize:vertical}
 <section class="how" aria-label="How it works">
   <div><h3>Reads the scam script</h3><p>A multilingual text model scores the message the user got and names the playbook: KYC, digital arrest, refund-collect, prize, task job, fake care.</p></div>
   <div><h3>Adds what Paytm knows</h3><p>New payee, UPI ID age, community reports, amount spike, collect request, live call, screen sharing, name mismatch.</p></div>
-  <div><h3>Warns in your language</h3><p>A short reason in English, Hindi or Bengali, spoken aloud, with Cancel first. High risk adds a 10-second pause before "Pay anyway".</p></div>
+  <div><h3>Warns in your language</h3><p>A short reason in English, Hindi, Bengali, Tamil, Telugu, Kannada, Marathi or Gujarati, spoken aloud, with Cancel first. High risk adds a 10-second pause before "Pay anyway".</p></div>
   <div><h3>Stays on the phone</h3><p>Message text is scored on-device and never uploaded, to fit DPDP consent rules. Reports feed the shared scam list.</p></div>
 </section>
 
@@ -185,7 +208,10 @@ const SCN = [
   {k:"Digital arrest", payee:"RBI Verification Account", vpa:"9988776655@upi", amount:49000, msg:"मैं CBI से बोल रहा हूँ। आपके आधार से मनी लॉन्ड्रिंग केस जुड़ा है, आप डिजिटल अरेस्ट में हैं। किसी को मत बताइए, जाँच के लिए 49,000 रुपये सुरक्षित खाते में भेजिए।", past:0, age:5, rep:3, usual:600, collect:false, mismatch:true, share:false, call:38, lang:"hi", claim:"RBI"},
   {k:"Bijli bill", payee:"WBSEDCL Bill Officer", vpa:"9933221100@upi", amount:1999, msg:"আজ রাত ৯:৩০-এ আপনার বিদ্যুৎ সংযোগ বিচ্ছিন্ন করা হবে, গত মাসের বিল আপডেট হয়নি। এখনই অফিসারকে ফোন করুন এবং বিল জমা দিন।", past:0, age:11, rep:6, usual:700, collect:false, mismatch:true, share:false, call:4, lang:"bn", claim:"বিদ্যুৎ দপ্তর"},
   {k:"Fake care", payee:"Wallet Support Team", vpa:"walletcare.help@upi", amount:9999, msg:"Customer care here. Your wallet is blocked. Install AnyDesk and share the code, then pay Rs 9,999 security amount to unblock.", past:0, age:3, rep:0, usual:800, collect:false, mismatch:false, share:true, call:12, lang:"en", claim:""},
+  {k:"KYC trap (ಕನ್ನಡ)", payee:"SBI KYC Desk", vpa:"sbikyc.update@upi", amount:10, msg:"ನಿಮ್ಮ SBI ಖಾತೆಯ KYC ಬಾಕಿ ಇದೆ. 24 ಗಂಟೆಗಳಲ್ಲಿ ನಿಮ್ಮ UPI ಸ್ಥಗಿತಗೊಳ್ಳುತ್ತದೆ. ಈಗಲೇ ಲಿಂಕ್ ಕ್ಲಿಕ್ ಮಾಡಿ sbi-kyc-verify.in", past:0, age:4, rep:2, usual:500, collect:false, mismatch:true, share:false, call:0, lang:"kn", claim:"SBI"},
+  {k:"Task job (தமிழ்)", payee:"VIP Task Team", vpa:"viptask.earn@upi", amount:2000, msg:"பகுதி நேர வேலை: யூடியூப் வீடியோக்களை லைக் செய்து தினமும் 3000 ரூபாய் சம்பாதிக்கலாம். VIP டாஸ்க்குக்கு 2,000 ரூபாய் கட்டுங்கள்", past:0, age:9, rep:5, usual:400, collect:false, mismatch:false, share:false, call:0, lang:"ta", claim:""},
   {k:"Big first payment", payee:"Anil Kumar", vpa:"anil.k1987@upi", amount:18000, msg:"", past:0, age:400, rep:0, usual:2000, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"New tea stall", payee:"Chai Tapri", vpa:"chaitapri.blr@paytm", amount:20, msg:"", past:0, age:1, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
   {k:"Kirana QR", payee:"Sharma Kirana", vpa:"sharmakirana@upi", amount:240, msg:"", past:12, age:640, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
   {k:"Paying a friend", payee:"Rahul Verma", vpa:"rahul.v@upi", amount:500, msg:"Bhai paise bhej de dinner ke, kal wapas kar dunga", past:6, age:900, rep:0, usual:450, collect:false, mismatch:false, share:false, call:0, lang:"hi", claim:""},
 ];
@@ -198,20 +224,90 @@ const T = {
    type:{kyc_expiry:"This is a fake “KYC expired” alert. Banks never block accounts through SMS links.",digital_arrest:"This is the “digital arrest” scam. Police and CBI never ask for money on a call.",refund_collect:"You never need your UPI PIN to receive money. Entering it sends money out.",prize:"Real prizes never ask you to pay a fee first.",job_task:"“Pay to unlock tasks” jobs are a known scam.",investment:"“Guaranteed” high returns are the most common investment fraud.",utility_disconnect:"Power companies don't cut supply over a phone call or take payment on a personal UPI ID.",parcel_customs:"This is a fake parcel or customs fee message.",wrong_transfer:"“Sent by mistake” is often a trick. Check your own balance first.",customer_care:"Real customer care never asks for an OTP or a screen-sharing app."},
    sig:{collect:"This request takes money from you. It does not pay you.",newPayee:"You have never paid this person before.",youngPayee:"This UPI ID was created {days} days ago.",reports:"{n} users reported this UPI ID as a scam.",amountSpike:"This is {x}× more than you usually pay.",onCall:"You have been on a call for {m} minutes while paying.",screenShare:"A screen-sharing app is on. The other person can see your PIN.",nameMismatch:"It claims to be {claim}, but the UPI ID belongs to a person.",lateNight:"Late-night payment.",trustedPayee:"You've paid this payee {n} times before."},
    cancel:"Cancel payment", report:"Report scam", call:"Call someone I trust", pay:"Pay anyway", payIn:"Pay anyway ({s})", payNow:"Pay ₹{a}", help:"Lost money to fraud? Call 1930 or report at cybercrime.gov.in",
-   doneCancel:"Payment cancelled", doneCancelP:"Your money is safe.", doneReport:"Reported. Thank you.", doneReportP:"This UPI ID now carries one more report, so the next user sees a stronger warning.", donePaid:"Paid", donePaidP:"Kavach logged this so it can learn."},
+   doneCancel:"Payment cancelled", doneCancelP:"Your money is safe.", doneReport:"Reported. Thank you.", doneReportP:"This UPI ID now carries one more report, so the next user sees a stronger warning.", donePaid:"Paid", donePaidP:"Kavach logged this so it can learn.",
+   confirm:"Yes, pay ₹{a}", safe:"This is safe. Don't warn me for {p} again", ask:"Ask family first", never:"Kavach never blocks a payment. You decide.",
+   doneAsk:"Sent to your family", doneAskP:"The payment is on hold. Go ahead only after they reply.", doneSafeP:"{p} is now on your trusted list. You won't be asked again for normal payments to them.",
+   askMsg:"Kavach warning: I've been asked to pay ₹{a} to {p} ({v}). Reason: {r} Is this OK?", trustedMarked:"You marked this payee as safe.", noTrusted:"No trusted payees yet.", remove:"Remove", fa:"False alarms the user corrected: {n}"},
  hi:{lvl:{block:"ज़्यादा खतरा",caution:"पहले जाँचें",safe:"कम खतरा"}, title:{block:"रुकिए। यह ठगी लगती है।",caution:"पेमेंट से पहले जाँच लें।",safe:"सुरक्षित लगता है।"},
    type:{kyc_expiry:"यह नकली “KYC खत्म” मैसेज है। बैंक SMS लिंक से कभी खाता बंद नहीं करते।",digital_arrest:"यह “डिजिटल अरेस्ट” ठगी है। पुलिस या CBI कभी कॉल पर पैसे नहीं मांगती।",refund_collect:"पैसे पाने के लिए UPI पिन की ज़रूरत नहीं होती। पिन डालने से पैसे आपके खाते से जाएंगे।",prize:"असली इनाम के लिए पहले फीस नहीं देनी पड़ती।",job_task:"पहले पैसे जमा कराने वाली “टास्क” नौकरी ठगी है।",investment:"“गारंटीड” ऊँचा रिटर्न सबसे आम निवेश ठगी है।",utility_disconnect:"बिजली विभाग फ़ोन कॉल पर कनेक्शन नहीं काटता, न ही निजी UPI ID पर पैसे लेता है।",parcel_customs:"यह नकली पार्सल या कस्टम्स फीस मैसेज है।",wrong_transfer:"“गलती से भेजा” अक्सर चाल होती है। पहले अपना बैलेंस देखें।",customer_care:"असली कस्टमर केयर कभी OTP या स्क्रीन-शेयर ऐप नहीं मांगता।"},
    sig:{collect:"यह रिक्वेस्ट आपसे पैसे लेती है, देती नहीं।",newPayee:"आपने इन्हें पहले कभी पैसे नहीं भेजे।",youngPayee:"यह UPI ID {days} दिन पहले बनी है।",reports:"{n} यूज़र्स ने इस UPI ID को ठगी बताया है।",amountSpike:"यह आपकी आम रकम से {x} गुना ज़्यादा है।",onCall:"पेमेंट करते समय आप {m} मिनट से कॉल पर हैं।",screenShare:"स्क्रीन-शेयर ऐप चालू है। सामने वाला आपका पिन देख सकता है।",nameMismatch:"यह खुद को {claim} बताता है, पर UPI ID किसी व्यक्ति की है।",lateNight:"देर रात का पेमेंट।",trustedPayee:"आप इन्हें पहले {n} बार पैसे भेज चुके हैं।"},
    cancel:"पेमेंट रद्द करें", report:"ठगी रिपोर्ट करें", call:"किसी भरोसेमंद को कॉल करें", pay:"फिर भी भेजें", payIn:"फिर भी भेजें ({s})", payNow:"₹{a} भेजें", help:"ठगी में पैसे गए? 1930 पर कॉल करें या cybercrime.gov.in पर रिपोर्ट करें",
-   doneCancel:"पेमेंट रद्द", doneCancelP:"आपके पैसे सुरक्षित हैं।", doneReport:"रिपोर्ट हो गई। धन्यवाद।", doneReportP:"अब अगले यूज़र को और साफ़ चेतावनी मिलेगी।", donePaid:"भेज दिया", donePaidP:"Kavach ने इसे सीखने के लिए दर्ज किया।"},
+   doneCancel:"पेमेंट रद्द", doneCancelP:"आपके पैसे सुरक्षित हैं।", doneReport:"रिपोर्ट हो गई। धन्यवाद।", doneReportP:"अब अगले यूज़र को और साफ़ चेतावनी मिलेगी।", donePaid:"भेज दिया", donePaidP:"Kavach ने इसे सीखने के लिए दर्ज किया।",
+   confirm:"हाँ, ₹{a} भेजें", safe:"यह सुरक्षित है, {p} के लिए फिर चेतावनी न दें", ask:"पहले परिवार से पूछें", never:"Kavach पेमेंट रोकता नहीं। फ़ैसला आपका है।",
+   doneAsk:"परिवार को भेजा गया", doneAskP:"पेमेंट रुका हुआ है। जवाब आने के बाद ही आगे बढ़ें।", doneSafeP:"{p} अब भरोसेमंद सूची में है। इन्हें सामान्य पेमेंट पर फिर नहीं पूछा जाएगा।",
+   askMsg:"मुझे {p} ({v}) को ₹{a} भेजने के लिए कहा गया है। Kavach ने चेतावनी दी: {r} क्या यह ठीक है?", trustedMarked:"आपने इन्हें सुरक्षित चिह्नित किया है।", noTrusted:"अभी कोई भरोसेमंद पेयी नहीं।", remove:"हटाएँ", fa:"यूज़र द्वारा सुधारी गई गलत चेतावनियाँ: {n}"},
  bn:{lvl:{block:"বেশি ঝুঁকি",caution:"আগে যাচাই",safe:"কম ঝুঁকি"}, title:{block:"থামুন। এটি প্রতারণা মনে হচ্ছে।",caution:"পেমেন্টের আগে যাচাই করুন।",safe:"নিরাপদ মনে হচ্ছে।"},
    type:{kyc_expiry:"এটি ভুয়ো “KYC শেষ” বার্তা। ব্যাংক কখনও SMS লিংক দিয়ে অ্যাকাউন্ট বন্ধ করে না।",digital_arrest:"এটি “ডিজিটাল অ্যারেস্ট” প্রতারণা। পুলিশ বা CBI কখনও ফোনে টাকা চায় না।",refund_collect:"টাকা পেতে UPI পিন লাগে না। পিন দিলে আপনার অ্যাকাউন্ট থেকে টাকা চলে যাবে।",prize:"আসল পুরস্কারের জন্য আগে ফি দিতে হয় না।",job_task:"আগে টাকা জমা নেওয়া “টাস্ক” চাকরি প্রতারণা।",investment:"“নিশ্চিত” বড় রিটার্ন সবচেয়ে সাধারণ বিনিয়োগ প্রতারণা।",utility_disconnect:"বিদ্যুৎ দপ্তর ফোনে সংযোগ কাটে না, ব্যক্তিগত UPI ID-তে টাকাও নেয় না।",parcel_customs:"এটি ভুয়ো পার্সেল বা কাস্টমস ফি বার্তা।",wrong_transfer:"“ভুল করে পাঠিয়েছি” প্রায়ই কৌশল। আগে নিজের ব্যালান্স দেখুন।",customer_care:"আসল কাস্টমার কেয়ার কখনও OTP বা স্ক্রিন-শেয়ার অ্যাপ চায় না।"},
    sig:{collect:"এই রিকোয়েস্ট আপনার কাছ থেকে টাকা নেয়, দেয় না।",newPayee:"আপনি এঁকে আগে কখনও টাকা পাঠাননি।",youngPayee:"এই UPI ID {days} দিন আগে তৈরি।",reports:"{n} জন ব্যবহারকারী এই UPI ID-কে প্রতারণা বলে রিপোর্ট করেছেন।",amountSpike:"এটি আপনার সাধারণ পেমেন্টের {x} গুণ বেশি।",onCall:"পেমেন্টের সময় আপনি {m} মিনিট ধরে কলে আছেন।",screenShare:"স্ক্রিন-শেয়ার অ্যাপ চালু। অন্যজন আপনার পিন দেখতে পারে।",nameMismatch:"নিজেকে {claim} বলছে, কিন্তু UPI ID একজন ব্যক্তির।",lateNight:"গভীর রাতের পেমেন্ট।",trustedPayee:"আপনি এঁকে আগে {n} বার টাকা পাঠিয়েছেন।"},
    cancel:"পেমেন্ট বাতিল করুন", report:"প্রতারণা রিপোর্ট করুন", call:"বিশ্বস্ত কাউকে ফোন করুন", pay:"তবুও পাঠান", payIn:"তবুও পাঠান ({s})", payNow:"₹{a} পাঠান", help:"প্রতারণায় টাকা হারিয়েছেন? 1930-এ ফোন করুন বা cybercrime.gov.in-এ রিপোর্ট করুন",
-   doneCancel:"পেমেন্ট বাতিল", doneCancelP:"আপনার টাকা নিরাপদ।", doneReport:"রিপোর্ট হয়েছে। ধন্যবাদ।", doneReportP:"পরের ব্যবহারকারী আরও জোরালো সতর্কতা দেখবেন।", donePaid:"পাঠানো হয়েছে", donePaidP:"Kavach শেখার জন্য এটি নথিভুক্ত করল।"},
+   doneCancel:"পেমেন্ট বাতিল", doneCancelP:"আপনার টাকা নিরাপদ।", doneReport:"রিপোর্ট হয়েছে। ধন্যবাদ।", doneReportP:"পরের ব্যবহারকারী আরও জোরালো সতর্কতা দেখবেন।", donePaid:"পাঠানো হয়েছে", donePaidP:"Kavach শেখার জন্য এটি নথিভুক্ত করল।",
+   confirm:"হ্যাঁ, ₹{a} পাঠান", safe:"এটি নিরাপদ, {p}-এর জন্য আর সতর্ক করবেন না", ask:"আগে পরিবারকে জিজ্ঞেস করুন", never:"Kavach পেমেন্ট আটকায় না। সিদ্ধান্ত আপনার।",
+   doneAsk:"পরিবারকে পাঠানো হয়েছে", doneAskP:"পেমেন্ট থেমে আছে। উত্তর পাওয়ার পরেই এগোন।", doneSafeP:"{p} এখন বিশ্বস্ত তালিকায়। সাধারণ পেমেন্টে আর জিজ্ঞেস করা হবে না।",
+   askMsg:"আমাকে {p} ({v})-কে ₹{a} পাঠাতে বলা হয়েছে। Kavach সতর্ক করেছে: {r} এটা কি ঠিক আছে?", trustedMarked:"আপনি এঁকে নিরাপদ বলে চিহ্নিত করেছেন।", noTrusted:"এখনও কোনো বিশ্বস্ত প্রাপক নেই।", remove:"সরান", fa:"ব্যবহারকারীর সংশোধন করা ভুল সতর্কতা: {n}"},
+ ta:{lvl:{block:"அதிக ஆபத்து",caution:"முதலில் சரிபார்க்கவும்",safe:"குறைந்த ஆபத்து"}, title:{block:"நிறுத்துங்கள். இது மோசடி போல் தெரிகிறது.",caution:"பணம் செலுத்தும் முன் சரிபார்க்கவும்.",safe:"பாதுகாப்பாகத் தெரிகிறது."},
+   type:{kyc_expiry:"இது போலி “KYC காலாவதி” செய்தி. வங்கிகள் SMS இணைப்பு மூலம் ஒருபோதும் கணக்கை முடக்காது.",digital_arrest:"இது “டிஜிட்டல் கைது” மோசடி. காவல்துறையோ CBI-யோ ஒருபோதும் அழைப்பில் பணம் கேட்காது.",refund_collect:"பணம் பெற UPI PIN தேவையில்லை. PIN போட்டால் உங்கள் கணக்கிலிருந்து பணம் போய்விடும்.",prize:"உண்மையான பரிசுக்கு முதலில் கட்டணம் செலுத்த வேண்டியதில்லை.",job_task:"முதலில் பணம் கட்டச் சொல்லும் “டாஸ்க்” வேலை மோசடி.",investment:"“உத்தரவாதமான” அதிக லாபம் தான் மிகவும் பொதுவான முதலீட்டு மோசடி.",utility_disconnect:"மின்வாரியம் தொலைபேசி அழைப்பில் இணைப்பைத் துண்டிக்காது, தனிநபர் UPI ID-யில் பணமும் வாங்காது.",parcel_customs:"இது போலி பார்சல் அல்லது சுங்கக் கட்டணச் செய்தி.",wrong_transfer:"“தவறுதலாக அனுப்பினேன்” என்பது பெரும்பாலும் தந்திரம். முதலில் உங்கள் இருப்பைச் சரிபாருங்கள்.",customer_care:"உண்மையான வாடிக்கையாளர் சேவை ஒருபோதும் OTP அல்லது திரைப் பகிர்வு ஆப் கேட்காது."},
+   sig:{collect:"இந்த ரிக்வெஸ்ட் உங்களிடமிருந்து பணம் எடுக்கிறது, தருவதில்லை.",newPayee:"இவருக்கு நீங்கள் இதுவரை பணம் அனுப்பியதில்லை.",youngPayee:"இந்த UPI ID {days} நாட்களுக்கு முன்பு உருவாக்கப்பட்டது.",reports:"{n} பயனர்கள் இந்த UPI ID-யை மோசடி என்று புகார் செய்துள்ளனர்.",amountSpike:"இது நீங்கள் வழக்கமாகச் செலுத்துவதை விட {x} மடங்கு அதிகம்.",onCall:"பணம் செலுத்தும்போது நீங்கள் {m} நிமிடங்களாக அழைப்பில் இருக்கிறீர்கள்.",screenShare:"திரைப் பகிர்வு ஆப் இயங்குகிறது. மறுமுனையில் இருப்பவர் உங்கள் PIN-ஐப் பார்க்க முடியும்.",nameMismatch:"இது தன்னை {claim} என்று சொல்கிறது, ஆனால் UPI ID ஒரு தனிநபருடையது.",lateNight:"நள்ளிரவுப் பணப்பரிமாற்றம்.",trustedPayee:"இவருக்கு நீங்கள் முன்பு {n} முறை பணம் அனுப்பியுள்ளீர்கள்."},
+   cancel:"பணம் செலுத்துவதை ரத்து செய்", report:"மோசடியைப் புகார் செய்", call:"நம்பிக்கையானவரை அழை", pay:"இருந்தாலும் செலுத்து", payIn:"இருந்தாலும் செலுத்து ({s})", payNow:"₹{a} செலுத்து", help:"மோசடியில் பணம் இழந்தீர்களா? 1930-ஐ அழைக்கவும் அல்லது cybercrime.gov.in-ல் புகார் செய்யவும்",
+   doneCancel:"பணம் செலுத்துதல் ரத்து", doneCancelP:"உங்கள் பணம் பாதுகாப்பாக உள்ளது.", doneReport:"புகார் செய்யப்பட்டது. நன்றி.", doneReportP:"அடுத்த பயனருக்கு இன்னும் வலுவான எச்சரிக்கை கிடைக்கும்.", donePaid:"செலுத்தப்பட்டது", donePaidP:"Kavach கற்றுக்கொள்ள இதைப் பதிவு செய்தது.",
+   confirm:"ஆம், ₹{a} செலுத்து", safe:"இது பாதுகாப்பானது, {p}-க்கு மீண்டும் எச்சரிக்க வேண்டாம்", ask:"முதலில் குடும்பத்திடம் கேள்", never:"Kavach பணம் செலுத்துவதைத் தடுப்பதில்லை. முடிவு உங்களுடையது.",
+   doneAsk:"குடும்பத்திற்கு அனுப்பப்பட்டது", doneAskP:"பணம் செலுத்துதல் நிறுத்தி வைக்கப்பட்டுள்ளது. அவர்கள் பதில் சொன்ன பிறகே தொடரவும்.", doneSafeP:"{p} இப்போது நம்பகமான பட்டியலில் உள்ளார். சாதாரண பணப்பரிமாற்றங்களுக்கு மீண்டும் கேட்கப்படாது.",
+   askMsg:"{p} ({v})-க்கு ₹{a} செலுத்தச் சொல்கிறார்கள். Kavach எச்சரிக்கை: {r} இது சரியா?", trustedMarked:"இவரை நீங்கள் பாதுகாப்பானவர் எனக் குறித்துள்ளீர்கள்.", noTrusted:"இன்னும் நம்பகமான பெறுநர்கள் இல்லை.", remove:"நீக்கு", fa:"பயனர் திருத்திய தவறான எச்சரிக்கைகள்: {n}"},
+ te:{lvl:{block:"అధిక ప్రమాదం",caution:"ముందు తనిఖీ చేయండి",safe:"తక్కువ ప్రమాదం"}, title:{block:"ఆగండి. ఇది మోసంలా ఉంది.",caution:"చెల్లించే ముందు తనిఖీ చేయండి.",safe:"సురక్షితంగా ఉంది."},
+   type:{kyc_expiry:"ఇది నకిలీ “KYC గడువు ముగిసింది” సందేశం. బ్యాంకులు SMS లింక్ ద్వారా ఎప్పుడూ ఖాతాను బ్లాక్ చేయవు.",digital_arrest:"ఇది “డిజిటల్ అరెస్ట్” మోసం. పోలీసులు లేదా CBI ఎప్పుడూ కాల్‌లో డబ్బు అడగరు.",refund_collect:"డబ్బు పొందడానికి UPI PIN అవసరం లేదు. PIN వేస్తే మీ ఖాతా నుండి డబ్బు వెళ్ళిపోతుంది.",prize:"నిజమైన బహుమతికి ముందుగా ఫీజు కట్టాల్సిన అవసరం లేదు.",job_task:"ముందుగా డబ్బు కట్టమనే “టాస్క్” ఉద్యోగం మోసం.",investment:"“గ్యారంటీ” అధిక లాభం అనేది అత్యంత సాధారణ పెట్టుబడి మోసం.",utility_disconnect:"విద్యుత్ శాఖ ఫోన్ కాల్‌లో కనెక్షన్ కట్ చేయదు, వ్యక్తిగత UPI ID కి డబ్బు కూడా తీసుకోదు.",parcel_customs:"ఇది నకిలీ పార్సెల్ లేదా కస్టమ్స్ ఫీజు సందేశం.",wrong_transfer:"“పొరపాటున పంపాను” అనేది తరచుగా మోసం. ముందు మీ బ్యాలెన్స్ చూసుకోండి.",customer_care:"నిజమైన కస్టమర్ కేర్ ఎప్పుడూ OTP లేదా స్క్రీన్-షేర్ యాప్ అడగదు."},
+   sig:{collect:"ఈ రిక్వెస్ట్ మీ నుండి డబ్బు తీసుకుంటుంది, ఇవ్వదు.",newPayee:"మీరు వీరికి ఇంతకు ముందు ఎప్పుడూ డబ్బు పంపలేదు.",youngPayee:"ఈ UPI ID {days} రోజుల క్రితం సృష్టించబడింది.",reports:"{n} మంది వినియోగదారులు ఈ UPI ID ని మోసం అని రిపోర్ట్ చేశారు.",amountSpike:"ఇది మీరు సాధారణంగా చెల్లించే దానికంటే {x} రెట్లు ఎక్కువ.",onCall:"చెల్లిస్తున్నప్పుడు మీరు {m} నిమిషాలుగా కాల్‌లో ఉన్నారు.",screenShare:"స్క్రీన్-షేర్ యాప్ ఆన్‌లో ఉంది. అవతలి వ్యక్తి మీ PIN చూడగలరు.",nameMismatch:"ఇది తనను {claim} అని చెప్పుకుంటుంది, కానీ UPI ID ఒక వ్యక్తిది.",lateNight:"అర్ధరాత్రి చెల్లింపు.",trustedPayee:"మీరు వీరికి ఇంతకు ముందు {n} సార్లు డబ్బు పంపారు."},
+   cancel:"చెల్లింపు రద్దు చేయండి", report:"మోసం రిపోర్ట్ చేయండి", call:"నమ్మకమైన వారికి కాల్ చేయండి", pay:"అయినా చెల్లించు", payIn:"అయినా చెల్లించు ({s})", payNow:"₹{a} చెల్లించు", help:"మోసంలో డబ్బు పోయిందా? 1930 కి కాల్ చేయండి లేదా cybercrime.gov.in లో రిపోర్ట్ చేయండి",
+   doneCancel:"చెల్లింపు రద్దయింది", doneCancelP:"మీ డబ్బు సురక్షితం.", doneReport:"రిపోర్ట్ అయింది. ధన్యవాదాలు.", doneReportP:"తర్వాతి వినియోగదారుకు మరింత బలమైన హెచ్చరిక కనిపిస్తుంది.", donePaid:"చెల్లించబడింది", donePaidP:"Kavach నేర్చుకోవడానికి దీన్ని నమోదు చేసింది.",
+   confirm:"అవును, ₹{a} చెల్లించు", safe:"ఇది సురక్షితం, {p} కోసం మళ్ళీ హెచ్చరించవద్దు", ask:"ముందు కుటుంబాన్ని అడగండి", never:"Kavach చెల్లింపును ఆపదు. నిర్ణయం మీదే.",
+   doneAsk:"కుటుంబానికి పంపబడింది", doneAskP:"చెల్లింపు ఆపి ఉంచబడింది. వారు జవాబిచ్చాకే ముందుకు వెళ్ళండి.", doneSafeP:"{p} ఇప్పుడు నమ్మకమైన జాబితాలో ఉన్నారు. సాధారణ చెల్లింపులకు మళ్ళీ అడగబడదు.",
+   askMsg:"నన్ను {p} ({v}) కి ₹{a} చెల్లించమని అడుగుతున్నారు. Kavach హెచ్చరిక: {r} ఇది సరైనదేనా?", trustedMarked:"మీరు వీరిని సురక్షితం అని గుర్తించారు.", noTrusted:"ఇంకా నమ్మకమైన గ్రహీతలు లేరు.", remove:"తొలగించు", fa:"వినియోగదారు సరిదిద్దిన తప్పుడు హెచ్చరికలు: {n}"},
+ kn:{lvl:{block:"ಹೆಚ್ಚಿನ ಅಪಾಯ",caution:"ಮೊದಲು ಪರಿಶೀಲಿಸಿ",safe:"ಕಡಿಮೆ ಅಪಾಯ"}, title:{block:"ನಿಲ್ಲಿಸಿ. ಇದು ವಂಚನೆಯಂತೆ ಕಾಣುತ್ತಿದೆ.",caution:"ಪಾವತಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ.",safe:"ಸುರಕ್ಷಿತವಾಗಿ ಕಾಣುತ್ತಿದೆ."},
+   type:{kyc_expiry:"ಇದು ನಕಲಿ “KYC ಅವಧಿ ಮುಗಿದಿದೆ” ಸಂದೇಶ. ಬ್ಯಾಂಕುಗಳು SMS ಲಿಂಕ್ ಮೂಲಕ ಎಂದಿಗೂ ಖಾತೆಯನ್ನು ಬ್ಲಾಕ್ ಮಾಡುವುದಿಲ್ಲ.",digital_arrest:"ಇದು “ಡಿಜಿಟಲ್ ಅರೆಸ್ಟ್” ವಂಚನೆ. ಪೊಲೀಸರು ಅಥವಾ CBI ಎಂದಿಗೂ ಕರೆಯಲ್ಲಿ ಹಣ ಕೇಳುವುದಿಲ್ಲ.",refund_collect:"ಹಣ ಪಡೆಯಲು UPI PIN ಬೇಕಾಗಿಲ್ಲ. PIN ಹಾಕಿದರೆ ನಿಮ್ಮ ಖಾತೆಯಿಂದ ಹಣ ಹೋಗುತ್ತದೆ.",prize:"ನಿಜವಾದ ಬಹುಮಾನಕ್ಕೆ ಮೊದಲು ಶುಲ್ಕ ಕಟ್ಟಬೇಕಾಗಿಲ್ಲ.",job_task:"ಮೊದಲು ಹಣ ಕಟ್ಟಲು ಹೇಳುವ “ಟಾಸ್ಕ್” ಕೆಲಸ ವಂಚನೆ.",investment:"“ಖಚಿತ” ಹೆಚ್ಚಿನ ಲಾಭವೇ ಅತ್ಯಂತ ಸಾಮಾನ್ಯ ಹೂಡಿಕೆ ವಂಚನೆ.",utility_disconnect:"ವಿದ್ಯುತ್ ಇಲಾಖೆ ಫೋನ್ ಕರೆಯಲ್ಲಿ ಸಂಪರ್ಕ ಕಡಿತಗೊಳಿಸುವುದಿಲ್ಲ, ವೈಯಕ್ತಿಕ UPI ID ಗೆ ಹಣವನ್ನೂ ಪಡೆಯುವುದಿಲ್ಲ.",parcel_customs:"ಇದು ನಕಲಿ ಪಾರ್ಸೆಲ್ ಅಥವಾ ಕಸ್ಟಮ್ಸ್ ಶುಲ್ಕದ ಸಂದೇಶ.",wrong_transfer:"“ತಪ್ಪಾಗಿ ಕಳುಹಿಸಿದೆ” ಎಂಬುದು ಹೆಚ್ಚಾಗಿ ತಂತ್ರ. ಮೊದಲು ನಿಮ್ಮ ಬ್ಯಾಲೆನ್ಸ್ ನೋಡಿ.",customer_care:"ನಿಜವಾದ ಗ್ರಾಹಕ ಸೇವೆ ಎಂದಿಗೂ OTP ಅಥವಾ ಸ್ಕ್ರೀನ್-ಶೇರ್ ಆ್ಯಪ್ ಕೇಳುವುದಿಲ್ಲ."},
+   sig:{collect:"ಈ ರಿಕ್ವೆಸ್ಟ್ ನಿಮ್ಮಿಂದ ಹಣ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ, ಕೊಡುವುದಿಲ್ಲ.",newPayee:"ನೀವು ಇವರಿಗೆ ಹಿಂದೆಂದೂ ಹಣ ಕಳುಹಿಸಿಲ್ಲ.",youngPayee:"ಈ UPI ID {days} ದಿನಗಳ ಹಿಂದೆ ರಚಿಸಲಾಗಿದೆ.",reports:"{n} ಬಳಕೆದಾರರು ಈ UPI ID ಯನ್ನು ವಂಚನೆ ಎಂದು ವರದಿ ಮಾಡಿದ್ದಾರೆ.",amountSpike:"ಇದು ನೀವು ಸಾಮಾನ್ಯವಾಗಿ ಪಾವತಿಸುವುದಕ್ಕಿಂತ {x} ಪಟ್ಟು ಹೆಚ್ಚು.",onCall:"ಪಾವತಿಸುವಾಗ ನೀವು {m} ನಿಮಿಷಗಳಿಂದ ಕರೆಯಲ್ಲಿದ್ದೀರಿ.",screenShare:"ಸ್ಕ್ರೀನ್-ಶೇರ್ ಆ್ಯಪ್ ಆನ್ ಆಗಿದೆ. ಆ ಕಡೆಯವರು ನಿಮ್ಮ PIN ನೋಡಬಹುದು.",nameMismatch:"ಇದು ತನ್ನನ್ನು {claim} ಎಂದು ಹೇಳಿಕೊಳ್ಳುತ್ತದೆ, ಆದರೆ UPI ID ಒಬ್ಬ ವ್ಯಕ್ತಿಯದು.",lateNight:"ತಡರಾತ್ರಿಯ ಪಾವತಿ.",trustedPayee:"ನೀವು ಇವರಿಗೆ ಹಿಂದೆ {n} ಬಾರಿ ಹಣ ಕಳುಹಿಸಿದ್ದೀರಿ."},
+   cancel:"ಪಾವತಿ ರದ್ದುಮಾಡಿ", report:"ವಂಚನೆ ವರದಿ ಮಾಡಿ", call:"ನಂಬಿಕಸ್ಥರಿಗೆ ಕರೆ ಮಾಡಿ", pay:"ಆದರೂ ಪಾವತಿಸಿ", payIn:"ಆದರೂ ಪಾವತಿಸಿ ({s})", payNow:"₹{a} ಪಾವತಿಸಿ", help:"ವಂಚನೆಯಲ್ಲಿ ಹಣ ಕಳೆದುಕೊಂಡಿರಾ? 1930 ಗೆ ಕರೆ ಮಾಡಿ ಅಥವಾ cybercrime.gov.in ನಲ್ಲಿ ವರದಿ ಮಾಡಿ",
+   doneCancel:"ಪಾವತಿ ರದ್ದಾಗಿದೆ", doneCancelP:"ನಿಮ್ಮ ಹಣ ಸುರಕ್ಷಿತವಾಗಿದೆ.", doneReport:"ವರದಿ ಮಾಡಲಾಗಿದೆ. ಧನ್ಯವಾದಗಳು.", doneReportP:"ಮುಂದಿನ ಬಳಕೆದಾರರಿಗೆ ಇನ್ನಷ್ಟು ಬಲವಾದ ಎಚ್ಚರಿಕೆ ಕಾಣುತ್ತದೆ.", donePaid:"ಪಾವತಿಸಲಾಗಿದೆ", donePaidP:"Kavach ಕಲಿಯಲು ಇದನ್ನು ದಾಖಲಿಸಿದೆ.",
+   confirm:"ಹೌದು, ₹{a} ಪಾವತಿಸಿ", safe:"ಇದು ಸುರಕ್ಷಿತ, {p} ಗಾಗಿ ಮತ್ತೆ ಎಚ್ಚರಿಸಬೇಡಿ", ask:"ಮೊದಲು ಕುಟುಂಬವನ್ನು ಕೇಳಿ", never:"Kavach ಪಾವತಿಯನ್ನು ತಡೆಯುವುದಿಲ್ಲ. ನಿರ್ಧಾರ ನಿಮ್ಮದು.",
+   doneAsk:"ಕುಟುಂಬಕ್ಕೆ ಕಳುಹಿಸಲಾಗಿದೆ", doneAskP:"ಪಾವತಿಯನ್ನು ತಡೆಹಿಡಿಯಲಾಗಿದೆ. ಅವರು ಉತ್ತರಿಸಿದ ನಂತರವೇ ಮುಂದುವರಿಯಿರಿ.", doneSafeP:"{p} ಈಗ ನಂಬಿಕೆಯ ಪಟ್ಟಿಯಲ್ಲಿದ್ದಾರೆ. ಸಾಮಾನ್ಯ ಪಾವತಿಗಳಿಗೆ ಮತ್ತೆ ಕೇಳಲಾಗುವುದಿಲ್ಲ.",
+   askMsg:"ನನಗೆ {p} ({v}) ಗೆ ₹{a} ಪಾವತಿಸಲು ಹೇಳಲಾಗಿದೆ. Kavach ಎಚ್ಚರಿಕೆ: {r} ಇದು ಸರಿಯೇ?", trustedMarked:"ನೀವು ಇವರನ್ನು ಸುರಕ್ಷಿತ ಎಂದು ಗುರುತಿಸಿದ್ದೀರಿ.", noTrusted:"ಇನ್ನೂ ನಂಬಿಕೆಯ ಸ್ವೀಕರಿಸುವವರು ಇಲ್ಲ.", remove:"ತೆಗೆದುಹಾಕಿ", fa:"ಬಳಕೆದಾರರು ಸರಿಪಡಿಸಿದ ತಪ್ಪು ಎಚ್ಚರಿಕೆಗಳು: {n}"},
+ mr:{lvl:{block:"जास्त धोका",caution:"आधी तपासा",safe:"कमी धोका"}, title:{block:"थांबा. ही फसवणूक वाटते.",caution:"पैसे देण्यापूर्वी तपासा.",safe:"सुरक्षित वाटते."},
+   type:{kyc_expiry:"हा बनावट “KYC संपले” संदेश आहे. बँका SMS लिंकद्वारे कधीही खाते बंद करत नाहीत.",digital_arrest:"ही “डिजिटल अरेस्ट” फसवणूक आहे. पोलीस किंवा CBI कधीही फोनवर पैसे मागत नाहीत.",refund_collect:"पैसे मिळवण्यासाठी UPI पिनची गरज नसते. पिन टाकल्यास तुमच्या खात्यातून पैसे जातील.",prize:"खऱ्या बक्षिसासाठी आधी शुल्क भरावे लागत नाही.",job_task:"आधी पैसे भरायला लावणारी “टास्क” नोकरी फसवणूक आहे.",investment:"“खात्रीशीर” जास्त परतावा ही सर्वात सामान्य गुंतवणूक फसवणूक आहे.",utility_disconnect:"वीज मंडळ फोनवर जोडणी तोडत नाही आणि वैयक्तिक UPI ID वर पैसेही घेत नाही.",parcel_customs:"हा बनावट पार्सल किंवा कस्टम्स शुल्काचा संदेश आहे.",wrong_transfer:"“चुकून पाठवले” ही बहुतेकदा युक्ती असते. आधी तुमची शिल्लक तपासा.",customer_care:"खरी ग्राहक सेवा कधीही OTP किंवा स्क्रीन-शेअर ॲप मागत नाही."},
+   sig:{collect:"ही रिक्वेस्ट तुमच्याकडून पैसे घेते, देत नाही.",newPayee:"तुम्ही यांना यापूर्वी कधीही पैसे पाठवले नाहीत.",youngPayee:"हा UPI ID {days} दिवसांपूर्वी तयार झाला आहे.",reports:"{n} वापरकर्त्यांनी हा UPI ID फसवणूक म्हणून नोंदवला आहे.",amountSpike:"ही रक्कम तुमच्या नेहमीच्या रकमेपेक्षा {x} पट जास्त आहे.",onCall:"पैसे देताना तुम्ही {m} मिनिटांपासून कॉलवर आहात.",screenShare:"स्क्रीन-शेअर ॲप चालू आहे. समोरची व्यक्ती तुमचा पिन पाहू शकते.",nameMismatch:"हे स्वतःला {claim} म्हणवते, पण UPI ID एका व्यक्तीचा आहे.",lateNight:"मध्यरात्रीचे पेमेंट.",trustedPayee:"तुम्ही यांना यापूर्वी {n} वेळा पैसे पाठवले आहेत."},
+   cancel:"पेमेंट रद्द करा", report:"फसवणूक नोंदवा", call:"विश्वासू व्यक्तीला फोन करा", pay:"तरीही पाठवा", payIn:"तरीही पाठवा ({s})", payNow:"₹{a} पाठवा", help:"फसवणुकीत पैसे गेले? 1930 वर फोन करा किंवा cybercrime.gov.in वर तक्रार करा",
+   doneCancel:"पेमेंट रद्द", doneCancelP:"तुमचे पैसे सुरक्षित आहेत.", doneReport:"नोंदवले. धन्यवाद.", doneReportP:"पुढच्या वापरकर्त्याला अधिक ठळक इशारा दिसेल.", donePaid:"पाठवले", donePaidP:"Kavach ने शिकण्यासाठी हे नोंदवले.",
+   confirm:"हो, ₹{a} पाठवा", safe:"हे सुरक्षित आहे, {p} साठी पुन्हा इशारा देऊ नका", ask:"आधी कुटुंबाला विचारा", never:"Kavach पेमेंट थांबवत नाही. निर्णय तुमचा.",
+   doneAsk:"कुटुंबाला पाठवले", doneAskP:"पेमेंट थांबवले आहे. त्यांचे उत्तर आल्यावरच पुढे जा.", doneSafeP:"{p} आता विश्वासू यादीत आहेत. नेहमीच्या पेमेंटसाठी पुन्हा विचारले जाणार नाही.",
+   askMsg:"मला {p} ({v}) यांना ₹{a} पाठवायला सांगितले आहे. Kavach चा इशारा: {r} हे ठीक आहे का?", trustedMarked:"तुम्ही यांना सुरक्षित म्हणून चिन्हांकित केले आहे.", noTrusted:"अजून कोणी विश्वासू प्राप्तकर्ता नाही.", remove:"काढा", fa:"वापरकर्त्याने दुरुस्त केलेले चुकीचे इशारे: {n}"},
+ gu:{lvl:{block:"વધુ જોખમ",caution:"પહેલા તપાસો",safe:"ઓછું જોખમ"}, title:{block:"થોભો. આ છેતરપિંડી લાગે છે.",caution:"ચૂકવણી પહેલા તપાસો.",safe:"સુરક્ષિત લાગે છે."},
+   type:{kyc_expiry:"આ નકલી “KYC સમાપ્ત” સંદેશ છે. બેંકો SMS લિંક દ્વારા ક્યારેય ખાતું બંધ કરતી નથી.",digital_arrest:"આ “ડિજિટલ અરેસ્ટ” છેતરપિંડી છે. પોલીસ કે CBI ક્યારેય ફોન પર પૈસા માંગતી નથી.",refund_collect:"પૈસા મેળવવા UPI PIN ની જરૂર નથી. PIN નાખશો તો તમારા ખાતામાંથી પૈસા જશે.",prize:"સાચા ઇનામ માટે પહેલા ફી ભરવી પડતી નથી.",job_task:"પહેલા પૈસા જમા કરાવતી “ટાસ્ક” નોકરી છેતરપિંડી છે.",investment:"“ગેરંટીડ” ઊંચું વળતર સૌથી સામાન્ય રોકાણ છેતરપિંડી છે.",utility_disconnect:"વીજ કંપની ફોન પર કનેક્શન કાપતી નથી, અને ખાનગી UPI ID પર પૈસા પણ લેતી નથી.",parcel_customs:"આ નકલી પાર્સલ અથવા કસ્ટમ્સ ફીનો સંદેશ છે.",wrong_transfer:"“ભૂલથી મોકલ્યા” ઘણી વાર ચાલ હોય છે. પહેલા તમારું બેલેન્સ તપાસો.",customer_care:"સાચી કસ્ટમર કેર ક્યારેય OTP કે સ્ક્રીન-શેર ઍપ માંગતી નથી."},
+   sig:{collect:"આ રિક્વેસ્ટ તમારી પાસેથી પૈસા લે છે, આપતી નથી.",newPayee:"તમે આમને પહેલા ક્યારેય પૈસા મોકલ્યા નથી.",youngPayee:"આ UPI ID {days} દિવસ પહેલા બન્યું છે.",reports:"{n} વપરાશકર્તાઓએ આ UPI ID ને છેતરપિંડી તરીકે રિપોર્ટ કર્યું છે.",amountSpike:"આ તમારી સામાન્ય ચૂકવણી કરતાં {x} ગણું વધારે છે.",onCall:"ચૂકવણી કરતી વખતે તમે {m} મિનિટથી કૉલ પર છો.",screenShare:"સ્ક્રીન-શેર ઍપ ચાલુ છે. સામેની વ્યક્તિ તમારો PIN જોઈ શકે છે.",nameMismatch:"આ પોતાને {claim} કહે છે, પણ UPI ID એક વ્યક્તિનું છે.",lateNight:"મોડી રાતની ચૂકવણી.",trustedPayee:"તમે આમને પહેલા {n} વાર પૈસા મોકલ્યા છે."},
+   cancel:"ચૂકવણી રદ કરો", report:"છેતરપિંડી રિપોર્ટ કરો", call:"વિશ્વાસુ વ્યક્તિને ફોન કરો", pay:"છતાં મોકલો", payIn:"છતાં મોકલો ({s})", payNow:"₹{a} મોકલો", help:"છેતરપિંડીમાં પૈસા ગયા? 1930 પર ફોન કરો અથવા cybercrime.gov.in પર રિપોર્ટ કરો",
+   doneCancel:"ચૂકવણી રદ", doneCancelP:"તમારા પૈસા સુરક્ષિત છે.", doneReport:"રિપોર્ટ થયું. આભાર.", doneReportP:"આગલા વપરાશકર્તાને વધુ મજબૂત ચેતવણી દેખાશે.", donePaid:"મોકલાયા", donePaidP:"Kavach એ શીખવા માટે આ નોંધ્યું.",
+   confirm:"હા, ₹{a} મોકલો", safe:"આ સુરક્ષિત છે, {p} માટે ફરી ચેતવણી ન આપો", ask:"પહેલા પરિવારને પૂછો", never:"Kavach ચૂકવણી રોકતું નથી. નિર્ણય તમારો.",
+   doneAsk:"પરિવારને મોકલ્યું", doneAskP:"ચૂકવણી અટકાવી રાખી છે. તેમનો જવાબ આવે પછી જ આગળ વધો.", doneSafeP:"{p} હવે વિશ્વાસુ યાદીમાં છે. સામાન્ય ચૂકવણી માટે ફરી પૂછવામાં નહીં આવે.",
+   askMsg:"મને {p} ({v}) ને ₹{a} મોકલવાનું કહેવામાં આવ્યું છે. Kavach ની ચેતવણી: {r} શું આ બરાબર છે?", trustedMarked:"તમે આમને સુરક્ષિત તરીકે ચિહ્નિત કર્યા છે.", noTrusted:"હજી કોઈ વિશ્વાસુ પ્રાપ્તકર્તા નથી.", remove:"દૂર કરો", fa:"વપરાશકર્તાએ સુધારેલી ખોટી ચેતવણીઓ: {n}"},
 };
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const inr = (n) => Number(n).toLocaleString("en-IN");
+
+// Trusted payees and corrected false alarms: kept on this device only.
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("kavach." + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("kavach." + k, JSON.stringify(v)); } catch (e) {} },
+};
+let trusted = store.get("trusted", {});      // vpa -> payee name
+let falseAlarms = store.get("falseAlarms", 0);
+const vpaKey = () => $("vpa").value.trim().toLowerCase();
+function trustPayee() {
+  trusted[vpaKey()] = $("payee").value.trim() || vpaKey(); falseAlarms++;
+  store.set("trusted", trusted); store.set("falseAlarms", falseAlarms);
+}
+function renderTrust() {
+  const t = T[$("lang").value], keys = Object.keys(trusted);
+  $("trustList").innerHTML = keys.length
+    ? keys.map((k) => `<li><span>${esc(trusted[k])} · ${esc(k)}</span><button data-v="${esc(k)}">${esc(t.remove)}</button></li>`).join("")
+    : `<li class="empty">${esc(t.noTrusted)}</li>`;
+  $("trustList").setAttribute("aria-live", "polite");
+  $("faCount").textContent = fill(t.fa, {n: falseAlarms});
+}
 
 function readTx() {
   return {
@@ -219,6 +315,7 @@ function readTx() {
     pastPaymentsToPayee: +$("past").value || 0, payeeAgeDays: $("age").value === "" ? null : +$("age").value,
     payeeReports: +$("rep").value || 0, isCollect: $("collect").checked, nameMismatch: $("mismatch").checked,
     screenShare: $("share").checked, onCallMinutes: +$("call").value || 0, lateNight: false,
+    userTrusted: Object.prototype.hasOwnProperty.call(trusted, vpaKey()),
   };
 }
 
@@ -243,8 +340,10 @@ function update() {
   $("phMsgWrap").hidden = !tx.message.trim();
   $("phMsg").textContent = tx.message;
   $("payBtn").textContent = fill(T[$("lang").value].payNow, {a: inr(tx.amount)});
+  renderTrust();
   if (!MODEL) return;
   const r = Kavach.assess(MODEL, tx); lastRes = r;
+  document.querySelectorAll("#steps li").forEach((li) => li.classList.toggle("on", li.dataset.l === r.level));
   const pct = Math.min(99, Math.max(1, Math.round(r.risk * 100)));
   $("riskN").textContent = pct + "% risk";
   $("riskN").style.color = r.level === "block" ? "var(--red)" : r.level === "caution" ? "var(--amb)" : "var(--grn)";
@@ -254,7 +353,8 @@ function update() {
   const max = Math.max(2.5, ...r.parts.map((p) => Math.abs(p.value)));
   $("sigs").innerHTML = r.parts.map((p) => {
     const w = Math.abs(p.value) / max * 50, pos = p.value > 0;
-    return `<div class="sig"><span>${esc(SIG_NAME[p.key])}</span><span class="bar"><b style="${pos ? "left:50%" : "right:50%"};width:${w}%;background:${pos ? "var(--red)" : "var(--grn)"}"></b></span><span>${p.value > 0 ? "+" : ""}${p.value.toFixed(1)}</span></div>`;
+    const label = p.key === "trustedPayee" && p.detail.marked && p.detail.n < 3 ? "Marked safe by the user" : SIG_NAME[p.key];
+    return `<div class="sig"><span>${esc(label)}</span><span class="bar"><b style="${pos ? "left:50%" : "right:50%"};width:${w}%;background:${pos ? "var(--red)" : "var(--grn)"}"></b></span><span>${p.value > 0 ? "+" : ""}${p.value.toFixed(1)}</span></div>`;
   }).join("") || `<p class="note">No risk signals.</p>`;
 }
 
@@ -264,7 +364,7 @@ function reasons(r, L) {
   for (const p of parts) {
     if (p.value <= 0.3 && p.key !== "trustedPayee") continue;
     if (p.key === "message") { if (r.msg.pScam > 0.5) out.push(t.type[r.msg.type]); continue; }
-    if (p.key === "trustedPayee") { if (r.level === "safe") out.push(fill(t.sig.trustedPayee, {n: p.detail.n})); continue; }
+    if (p.key === "trustedPayee") { if (r.level === "safe") out.push(p.detail.marked ? t.trustedMarked : fill(t.sig.trustedPayee, {n: p.detail.n})); continue; }
     out.push(fill(t.sig[p.key], {days: p.detail?.days, n: p.detail?.n, x: Math.round(r.ratio), m: p.detail?.m, claim: s.claim || $("payee").value}));
   }
   return out.slice(0, 4);
@@ -274,7 +374,7 @@ let timer = null;
 function closeAll() { $("sheet").classList.remove("on"); $("done").classList.remove("on"); $("scan").classList.remove("on"); clearInterval(timer); try { speechSynthesis.cancel(); } catch (e) {} }
 
 function speak(text, L) {
-  try { const u = new SpeechSynthesisUtterance(text); u.lang = {en:"en-IN", hi:"hi-IN", bn:"bn-IN"}[L]; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  try { const u = new SpeechSynthesisUtterance(text); u.lang = {en:"en-IN", hi:"hi-IN", bn:"bn-IN", ta:"ta-IN", te:"te-IN", kn:"kn-IN", mr:"mr-IN", gu:"gu-IN"}[L]; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
 }
 
 function pay() {
@@ -288,18 +388,31 @@ function pay() {
     $("vLvl").textContent = t.lvl[r.level] + " · " + Math.min(99, Math.round(r.risk * 100)) + "%"; $("vLvl").style.background = col;
     $("vTitle").textContent = t.title[r.level]; $("vTitle").style.color = col;
     $("vWhy").innerHTML = why.map((w) => `<li>${esc(w)}</li>`).join("");
-    $("vBtns").innerHTML = `<button class="b cancel" id="bCancel">${esc(t.cancel)}</button>`
-      + (r.level === "block" ? `<button class="b ghost" id="bReport">${esc(t.report)}</button><button class="b ghost" id="bCall">${esc(t.call)}</button>` : "")
-      + `<button class="b go" id="bPay"></button>`;
-    $("vHelp").textContent = t.help;
-    $("bCancel").onclick = () => finish(t.doneCancel, t.doneCancelP);
-    if ($("bReport")) $("bReport").onclick = () => { $("rep").value = (+$("rep").value || 0) + 1; finish(t.doneReport, t.doneReportP); };
-    if ($("bCall")) $("bCall").onclick = () => finish(t.doneCancel, t.doneCancelP);
-    const bp = $("bPay"); $("bPay").onclick = () => finish(t.donePaid, t.donePaidP);
-    if (r.level === "block") {
-      let s = 10; bp.disabled = true; bp.textContent = fill(t.payIn, {s});
+    const amt = inr(+$("amt").value || 0), pname = $("payee").value.trim() || vpaKey();
+    if (r.level === "caution") {
+      // Step 2: one tap. No waiting; "This is safe" remembers the payee (only offered here, never on "Stop").
+      $("vBtns").innerHTML = `<button class="b go" id="bPay">${esc(fill(t.confirm, {a: amt}))}</button>`
+        + `<button class="b ghost" id="bSafe">${esc(fill(t.safe, {p: pname}))}</button>`
+        + `<button class="b cancel" id="bCancel">${esc(t.cancel)}</button>`;
+      $("bSafe").onclick = () => { trustPayee(); finish(t.donePaid, fill(t.doneSafeP, {p: pname})); };
+    } else {
+      // Step 3: full warning, Cancel first, 10-second pause before "Pay anyway".
+      $("vBtns").innerHTML = `<button class="b cancel" id="bCancel">${esc(t.cancel)}</button>`
+        + `<button class="b ghost" id="bAsk">${esc(t.ask)}</button>`
+        + `<button class="b ghost" id="bReport">${esc(t.report)}</button>`
+        + `<button class="b go" id="bPay"></button>`;
+      $("bReport").onclick = () => { $("rep").value = (+$("rep").value || 0) + 1; finish(t.doneReport, t.doneReportP); };
+      $("bAsk").onclick = () => {
+        const text = fill(t.askMsg, {a: amt, p: pname, v: vpaKey(), r: why[0] || ""});
+        try { window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener"); } catch (e) {}
+        finish(t.doneAsk, t.doneAskP);
+      };
+      const bp = $("bPay"); let s = 10; bp.disabled = true; bp.textContent = fill(t.payIn, {s});
       timer = setInterval(() => { s--; if (s <= 0) { clearInterval(timer); bp.disabled = false; bp.textContent = t.pay; } else bp.textContent = fill(t.payIn, {s}); }, 1000);
-    } else bp.textContent = t.pay;
+    }
+    $("vHelp").textContent = t.never + " " + t.help;
+    $("bCancel").onclick = () => finish(t.doneCancel, t.doneCancelP);
+    $("bPay").onclick = () => finish(t.donePaid, t.donePaidP);
     $("sheet").classList.add("on");
     speak(t.title[r.level] + " " + (why[0] || ""), L);
   }, 700);
@@ -311,6 +424,10 @@ $("chips").innerHTML = SCN.map((s, i) => `<button aria-pressed="false" data-i="$
 $("chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) load(+b.dataset.i); });
 ["payee","vpa","amt","msg","past","age","rep","usual","collect","mismatch","share","call","lang"].forEach((id) => $(id).addEventListener("input", () => { closeAll(); update(); }));
 $("payBtn").addEventListener("click", pay);
+$("trustList").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-v]"); if (!b) return;
+  delete trusted[b.dataset.v]; store.set("trusted", trusted); closeAll(); update();
+});
 $("again").addEventListener("click", closeAll);
 
 load(0);
@@ -318,7 +435,7 @@ fetch("model.json").then((r) => r.json()).then((m) => {
   MODEL = m;
   const e = m.eval, pct = (x) => (x * 100).toFixed(1) + "%";
   $("evalNote").textContent = `Model: ${e.n_samples.toLocaleString("en-IN")} messages (Indian scam patterns from I4C and RBI advisories, plus real normal SMS). On patterns held out of training: precision ${e.precision}, recall ${e.recall}, false alarms ${pct(e.false_alarm)}.` +
-    (e.uci_test_n ? ` On ${e.uci_test_n.toLocaleString("en-IN")} real normal SMS it never saw: false alarms ${pct(e.uci_false_alarm)}.` : "") +
+    (e.uci_test_n ? ` On ${e.uci_test_n.toLocaleString("en-IN")} real normal SMS it never saw: ${e.uci_false_alarm_n ?? ""} false alarms (${(e.uci_false_alarm * 100).toFixed(2)}%).` : "") +
     ` Signal weights are starting values the pilot will learn.`;
   update();
 }).catch(() => { $("evalNote").textContent = "Could not load the model file."; });

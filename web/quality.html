@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kavach model quality</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#0b0f1a;--mute:#525a6e;--zone:#eef2ff;--line:#d6ddf3;--cob:#1240e0;--red:#d7263d;--grn:#13865b;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0a0d18;--ink:#e8ecf8;--mute:#9aa3bb;--zone:#141a2e;--line:#273052;--s1:#338ced;--s2:#e76624;--s3:#00a888}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0a0d18;--ink:#e8ecf8;--mute:#9aa3bb;--zone:#141a2e;--line:#273052;--s1:#338ced;--s2:#e76624;--s3:#00a888}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.15;margin:0}
+a{color:var(--cob)}
+.strip{background:var(--cob);color:#fff;padding:14px 20px}
+.strip div{max-width:1100px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
+.strip h1{font-size:clamp(24px,4vw,36px)}
+.strip a{color:#fff;font-size:14px}
+main{max-width:1100px;margin:auto;padding:20px 16px 40px;display:grid;gap:22px}
+.panel{background:var(--zone);border-radius:14px;padding:18px}
+.panel h2{font-size:20px;margin-bottom:6px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px}
+.tile .num{font-size:38px;font-variant-numeric:tabular-nums}
+.tile p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.tile s{color:var(--mute);font-size:14px;margin-left:6px}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:6px 0 12px}
+.ctrl input{flex:1 1 220px;accent-color:var(--cob);min-height:32px}
+.ctrl output{font:600 20px "Space Grotesk";font-variant-numeric:tabular-nums;min-width:54px}
+.read{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+.read div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:600 24px "Space Grotesk";font-variant-numeric:tabular-nums}
+.read span{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.key{display:inline-block;width:14px;height:3px;border-radius:2px}
+.chart{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px}
+.chart svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:8px 4px 0}
+.legend span{display:flex;align-items:center;gap:6px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;padding:7px 9px;border-radius:8px;opacity:0;transition:opacity .1s;white-space:nowrap}
+.tip.on{opacity:1}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--mute);font-weight:600;border-bottom:1.5px solid var(--ink);padding:6px 8px}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.wrap{overflow-x:auto}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;max-width:460px;font-size:14px}
+.cm div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center}
+.cm .h{background:none;border:0;color:var(--mute);font-size:13px;padding:4px}
+.cm b{display:block;font:600 22px "Space Grotesk"}
+.ok{color:var(--grn);font-weight:600}.miss{color:var(--red);font-weight:600}
+details summary{cursor:pointer;color:var(--cob);font-weight:600;margin-top:10px}
+ul{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
+</style>
+</head>
+<body>
+<header class="strip"><div><h1>Kavach model quality</h1><a href="index.html">← Back to the prototype</a></div></header>
+<main>
+
+<section class="panel" aria-labelledby="h1">
+  <h2 id="h1">Headline numbers</h2>
+  <p class="sub">Message model only, at the default threshold of 0.5. Old values (struck through) are the model before it was retrained with official-advisory data and real normal SMS.</p>
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<section class="panel" aria-labelledby="h2">
+  <h2 id="h2">The threshold trade-off</h2>
+  <p class="sub">Move the threshold to see what the message model would catch and how many normal messages it would wrongly flag. Scored on patterns held out of training (5-fold, whole patterns held out). In the app, the message score is only one signal; payment signals are added before the final decision.</p>
+  <div class="ctrl"><label for="th">Flag a message as a scam when P(scam) is above</label><input id="th" type="range" min="0.05" max="0.95" step="0.05" value="0.5"><output id="thv" for="th">0.50</output></div>
+  <div class="read" id="read"></div>
+  <div class="chart" id="chartBox">
+    <svg id="chart" viewBox="0 0 720 300" role="img" aria-label="Precision, recall and false-alarm rate against threshold"></svg>
+    <div class="tip" id="tip"></div>
+    <div class="legend"><span><i class="key" style="background:var(--s1)"></i>Precision</span><span><i class="key" style="background:var(--s2)"></i>Recall</span><span><i class="key" style="background:var(--s3)"></i>False alarms</span></div>
+  </div>
+  <details><summary>Show as a table</summary><div class="wrap"><table id="curveT"></table></div></details>
+</section>
+
+<section class="panel" aria-labelledby="h3">
+  <h2 id="h3">Where the errors are</h2>
+  <p class="sub">Counts on held-out patterns at the chosen threshold.</p>
+  <div class="cm" id="cm"></div>
+</section>
+
+<section class="panel" aria-labelledby="h4">
+  <h2 id="h4">Real messages it never saw</h2>
+  <p class="sub">The honest test. None of these were used in training.</p>
+  <div class="tiles" id="realTiles"></div>
+  <div class="wrap" style="margin-top:14px"><table id="quotesT"></table></div>
+</section>
+
+<section class="panel" aria-labelledby="h6">
+  <h2 id="h6">Tamil, Telugu, Kannada, Marathi and Gujarati</h2>
+  <p class="sub">Held-out patterns in each language: whole message wordings kept out of training, at the 0.5 cut-off on the message alone.</p>
+  <div class="wrap"><table id="langT"></table></div>
+</section>
+
+<section class="panel" aria-labelledby="h5">
+  <h2 id="h5">Training data</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Data</th><th>Used for</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>98 hand-written scam and normal patterns (English, Hinglish, Hindi, Bengali)</td><td>Training</td><td>Publicly reported Indian scam patterns</td></tr>
+      <tr><td>28 scam patterns written from official descriptions</td><td>Training</td><td><a href="https://i4c.mha.gov.in/advisories.aspx">44 I4C advisories</a> and the RBI BE(A)WARE booklet</td></tr>
+      <tr><td>145 scam and normal patterns in Tamil, Telugu, Kannada, Marathi and Gujarati (13 scam, 16 normal per language)</td><td>Training</td><td>Hand-written from the same scam patterns</td></tr>
+      <tr><td>12 money-related normal messages</td><td>Training</td><td>Hand-written (refunds, bills, OTPs, job replies)</td></tr>
+      <tr><td>800 real normal SMS</td><td>Training</td><td><a href="https://archive.ics.uci.edu/dataset/228/sms+spam+collection">UCI SMS Spam Collection</a>, normal messages only (CC BY 4.0)</td></tr>
+      <tr><td>4,027 real normal SMS</td><td>Testing only</td><td>UCI SMS Spam Collection, the rest of the normal messages</td></tr>
+      <tr><td>4 scam messages quoted word for word</td><td>Testing only</td><td>I4C advisories 156 and 160, RBI BE(A)WARE</td></tr>
+    </tbody>
+  </table></div>
+  <h3 style="font-size:16px;margin-top:16px">Limits to be upfront about</h3>
+  <ul>
+    <li>Most scam training messages are written from official descriptions, not collected from victims. Production would train on consented user reports and Paytm's fraud labels.</li>
+    <li>The real normal SMS are English messages from around 2011, mostly UK and Singapore. They test false alarms on everyday chat, not Indian payment messages.</li>
+    <li>The Tamil, Telugu, Kannada, Marathi and Gujarati examples are hand-written and few (29 patterns per language), so those numbers are indicative. Romanised text (Tanglish, Manglish) is not covered yet.</li>
+    <li>Only 4 real scam messages are quoted in official documents, so that test is small.</li>
+    <li>Settings were picked on held-out patterns only, never on the real test sets.</li>
+  </ul>
+</section>
+</main>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = (x, d = 1) => (x * 100).toFixed(d) + "%";
+const OLD = {precision: 0.80, recall: 0.88, false_alarm: 0.273, uci_false_alarm: 0.540, quotes: "3 of 4"};
+let E = null;
+
+function tiles() {
+  $("tiles").innerHTML = [
+    ["Precision", E.precision.toFixed(2), OLD.precision.toFixed(2), "Of messages it flags, the share that really are scams."],
+    ["Recall", E.recall.toFixed(2), OLD.recall.toFixed(2), "Of real scam messages, the share it catches."],
+    ["False alarms", pct(E.false_alarm), pct(OLD.false_alarm), "Normal messages wrongly flagged, on held-out patterns."],
+  ].map(([k, v, o, p]) => `<div class="tile"><span>${k}</span><div class="num">${v}<s>${o}</s></div><p>${p}</p></div>`).join("");
+  $("realTiles").innerHTML = [
+    ["False alarms on real normal SMS", pct(E.uci_false_alarm, 2), pct(OLD.uci_false_alarm), `${E.uci_false_alarm_n ?? "–"} of ${E.uci_test_n.toLocaleString("en-IN")} real messages from real people.`],
+    ["Official quoted scams caught", `${E.quotes_caught} of ${E.quotes_n}`, OLD.quotes, "Scam messages quoted word for word by I4C and RBI."],
+  ].map(([k, v, o, p]) => `<div class="tile"><span>${k}</span><div class="num">${v}<s>${o}</s></div><p>${p}</p></div>`).join("");
+  $("quotesT").innerHTML = `<thead><tr><th>Message (official quote)</th><th>P(scam)</th><th>Result</th></tr></thead><tbody>` +
+    E.quotes.map((q) => `<tr><td>${esc(q.text)}${q.text.length >= 60 ? "…" : ""}</td><td>${q.p_scam.toFixed(2)}</td><td class="${q.p_scam > 0.5 ? "ok" : "miss"}">${q.p_scam > 0.5 ? "Caught" : "Missed"}</td></tr>`).join("") + `</tbody>`;
+  $("langT").innerHTML = `<thead><tr><th>Language</th><th>Scams caught</th><th>False alarms</th><th>Messages tested</th></tr></thead><tbody>` +
+    (E.by_lang || []).map((b) => `<tr><td>${esc(b.lang)}</td><td>${pct(b.recall)}</td><td>${pct(b.false_alarm)}</td><td>${b.n_scam} scam, ${b.n_safe} normal</td></tr>`).join("") + `</tbody>`;
+  $("curveT").innerHTML = `<thead><tr><th>Threshold</th><th>Precision</th><th>Recall</th><th>False alarms</th><th>False alarms, real SMS</th></tr></thead><tbody>` +
+    E.curve.map((c) => `<tr><td>${c.t.toFixed(2)}</td><td>${c.precision.toFixed(3)}</td><td>${c.recall.toFixed(3)}</td><td>${pct(c.false_alarm)}</td><td>${pct(c.uci_false_alarm, 2)}</td></tr>`).join("") + `</tbody>`;
+}
+
+// Chart geometry
+const W = 720, H = 300, L = 46, R = 96, T = 16, B = 40;
+const xs = (t) => L + (t - 0.05) / 0.9 * (W - L - R);
+const ys = (v) => T + (1 - v) * (H - T - B);
+const SER = [["precision", "Precision", "--s1"], ["recall", "Recall", "--s2"], ["false_alarm", "False alarms", "--s3"]];
+
+function drawChart() {
+  const c = E.curve;
+  let s = "";
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) s += `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v * 100}%</text>`;
+  for (const t of [0.1, 0.3, 0.5, 0.7, 0.9]) s += `<text x="${xs(t)}" y="${H - B + 20}" text-anchor="middle" font-size="12" fill="var(--mute)">${t.toFixed(1)}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" font-size="12" fill="var(--mute)">Threshold</text>`;
+  s += `<line id="mark" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  // direct end labels, nudged apart if they collide
+  const ends = SER.map(([k, n, col]) => ({k, n, col, y: ys(c[c.length - 1][k])})).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+  for (const [k, , col] of SER) s += `<path d="${c.map((p, i) => (i ? "L" : "M") + xs(p.t).toFixed(1) + " " + ys(p[k]).toFixed(1)).join(" ")}" fill="none" stroke="var(${col})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  for (const e of ends) s += `<text x="${W - R + 8}" y="${e.y + 4}" font-size="12" fill="var(--ink)">${e.n}</text>`;
+  for (const [k, , col] of SER) s += `<circle class="dot" data-k="${k}" r="5" fill="var(${col})" stroke="var(--bg)" stroke-width="2"/>`;
+  s += `<rect id="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/>`;
+  $("chart").innerHTML = s;
+  const box = $("chartBox"), tip = $("tip"), svg = $("chart");
+  const at = (ev) => { const r = svg.getBoundingClientRect(); const x = (ev.clientX - r.left) / r.width * W; const t = Math.min(0.95, Math.max(0.05, Math.round(((x - L) / (W - L - R) * 0.9 + 0.05) / 0.05) * 0.05)); return c.find((p) => Math.abs(p.t - t) < 1e-6); };
+  $("hit").addEventListener("pointermove", (ev) => {
+    const p = at(ev); if (!p) return;
+    const r = svg.getBoundingClientRect(), b = box.getBoundingClientRect();
+    tip.innerHTML = `Threshold ${p.t.toFixed(2)}<br>Precision ${p.precision.toFixed(2)} · Recall ${p.recall.toFixed(2)}<br>False alarms ${pct(p.false_alarm)}`;
+    const px = r.left - b.left + xs(p.t) / W * r.width;
+    tip.style.left = Math.min(b.width - tip.offsetWidth - 8, Math.max(8, px + 12)) + "px"; tip.style.top = "16px"; tip.classList.add("on");
+    setMark(p);
+  });
+  $("hit").addEventListener("pointerleave", () => { tip.classList.remove("on"); setMark(cur()); });
+  $("hit").addEventListener("click", (ev) => { const p = at(ev); if (p) { $("th").value = p.t; sel(); } });
+}
+const cur = () => E.curve.find((p) => Math.abs(p.t - +$("th").value) < 1e-6);
+function setMark(p) {
+  const m = $("mark"); m.setAttribute("x1", xs(p.t)); m.setAttribute("x2", xs(p.t));
+  document.querySelectorAll(".dot").forEach((d) => { d.setAttribute("cx", xs(p.t)); d.setAttribute("cy", ys(p[d.dataset.k])); });
+}
+function sel() {
+  const p = cur(); $("thv").textContent = p.t.toFixed(2);
+  $("read").innerHTML = [
+    ["--s1", "Precision", p.precision.toFixed(2)], ["--s2", "Recall", p.recall.toFixed(2)],
+    ["--s3", "False alarms", pct(p.false_alarm)], [null, "False alarms, real SMS", pct(p.uci_false_alarm, 2)],
+  ].map(([c, k, v]) => `<div><b>${v}</b><span>${c ? `<i class="key" style="background:var(${c})"></i>` : ""}${k}</span></div>`).join("");
+  $("cm").innerHTML = `<div class="h"></div><div class="h">Flagged as scam</div><div class="h">Not flagged</div>
+    <div class="h">Real scam</div><div><b>${p.tp}</b>caught</div><div><b>${p.fn}</b>missed</div>
+    <div class="h">Normal</div><div><b>${p.fp}</b>false alarms</div><div><b>${p.tn}</b>correctly passed</div>`;
+  setMark(p);
+}
+
+fetch("model.json").then((r) => r.json()).then((m) => {
+  E = m.eval;
+  if (!E.curve) { document.querySelector("main").insertAdjacentHTML("afterbegin", `<p class="panel">This model file has no quality data. Retrain with model/train.py.</p>`); return; }
+  tiles(); drawChart(); sel();
+  $("th").addEventListener("input", sel);
+}).catch(() => { document.querySelector("main").insertAdjacentHTML("afterbegin", `<p class="panel">Could not load model.json. Serve the web folder over http (python -m http.server).</p>`); });
+}
+</script>
+</body>
+</html>
