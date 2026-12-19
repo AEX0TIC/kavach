@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 .DS_Store
 model/ref_probs.json
+model/payee_ref.npy
+.cert/
