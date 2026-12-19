@@ -270,6 +270,12 @@ For the payee model the answer is different: account features interact (many pay
 3. **Amount screen:** amount (fixed if the QR sets it), last payment to this person, a note, and an optional box to paste the SMS or WhatsApp that came with the payment. **Pay securely** runs the full check and shows Safe / Check first / Stop.
 4. **UPI PIN:** once the user goes ahead, a PIN screen with its own keypad asks for a 4-digit UPI PIN, as a real UPI app does after its checks. In the demo any 4 digits work; the PIN is never saved or sent. Then the receipt.
 
+**Check a message:** long-press a suspicious SMS, tap *Share → Kavach* (installed app) or paste it under *Check a message*. Kavach gives a verdict and the scam type on the phone, reads it aloud, and keeps the message for the next payment, so it already counts on the payee screen.
+
+**After a scam:** the receipt has an *I've been scammed* button. It offers 1930 (the cyber fraud helpline) to call, the cybercrime.gov.in link, and the complaint details ready to copy (payee, UPI ID, amount, time, reference number), and reports the account. The first hour matters: banks can freeze money that is reported fast.
+
+**A caller coaching the victim:** the Stop warning says in a highlighted line that someone on the phone telling you to wait and press Pay is a scammer, and *Pay anyway* waits 30 seconds instead of 10 while a call is on.
+
 A non-payment QR shows *Invalid QR* and goes no further. The first scan of any person or shop speaks their name. The language button switches all 12 languages, including the spoken voice where the phone has one.
 
 Phone signals a web page cannot read (a live call, a screen-sharing app) are set from a hidden **presenter panel**: tap the green "Kavach is on" card five times, or open `/?demo`.
