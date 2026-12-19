@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kavach model quality</title>
+<script>if (new URLSearchParams(location.search).has("embed")) { document.documentElement.classList.add("embed"); document.documentElement.dataset.theme = "light"; }</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
 :root{color-scheme:light;--bg:#fff;--ink:#0b0f1a;--mute:#525a6e;--zone:#eef2ff;--line:#d6ddf3;--cob:#1240e0;--red:#d7263d;--grn:#13865b;
@@ -52,10 +53,14 @@ td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
 .ok{color:var(--grn);font-weight:600}.miss{color:var(--red);font-weight:600}
 details summary{cursor:pointer;color:var(--cob);font-weight:600;margin-top:10px}
 ul{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
+.embed .strip{display:none}.embed main{padding-top:12px}
+.badge{display:inline-block;font:600 12px Inter;padding:2px 8px;border-radius:99px;background:#ffe9c7;color:#7a4b00;vertical-align:middle;margin-left:6px}
+.best td{font-weight:600}
+.hbar{display:inline-block;height:8px;border-radius:4px;background:var(--cob);vertical-align:middle;margin-right:8px}
 </style>
 </head>
 <body>
-<header class="strip"><div><h1>Kavach model quality</h1><a href="index.html">← Back to the prototype</a></div></header>
+<header class="strip"><div><h1>Kavach model quality</h1><a href="./">← Back to the app</a></div></header>
 <main>
 
 <section class="panel" aria-labelledby="h1">
@@ -91,9 +96,28 @@ ul{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
 </section>
 
 <section class="panel" aria-labelledby="h6">
-  <h2 id="h6">Tamil, Telugu, Kannada, Marathi and Gujarati</h2>
+  <h2 id="h6">Regional languages</h2>
   <p class="sub">Held-out patterns in each language: whole message wordings kept out of training, at the 0.5 cut-off on the message alone.</p>
   <div class="wrap"><table id="langT"></table></div>
+</section>
+
+<section class="panel" aria-labelledby="h7">
+  <h2 id="h7">Other model families tried</h2>
+  <p class="sub">Same features, same held-out patterns. Kavach keeps logistic regression: it is tied for the best balance, needs no extra code on the phone, and its weights can be read and explained. Random forest makes fewer false alarms but misses more scams and is many times larger.</p>
+  <div class="wrap"><table id="cmpT"></table></div>
+</section>
+
+<section class="panel" aria-labelledby="h8">
+  <h2 id="h8">Payee model: is this a mule account? <span class="badge">Simulated data</span></h2>
+  <p class="sub">A second model scores the account being paid from 14 account features (age, how many people from how many states paid in, how fast money leaves, reports...). There is no public data on Indian mule accounts, so it is trained on simulated 90-day UPI ledgers, with careful mules that look like normal accounts and 1% wrong labels. In production it would train on Paytm's own fraud labels. These numbers show the method works, not how it would do on real accounts.</p>
+  <div class="tiles" id="pTiles"></div>
+  <h3 style="font-size:16px;margin:16px 0 6px">Models compared (5-fold)</h3>
+  <p class="sub">The app uses gradient-boosted trees: about as accurate as the random forest, but the whole model is a 39 KB file that runs on the phone.</p>
+  <div class="wrap"><table id="pCmpT"></table></div>
+  <h3 style="font-size:16px;margin:16px 0 6px">Flag rate by account type</h3>
+  <div class="wrap"><table id="pClassT"></table></div>
+  <h3 style="font-size:16px;margin:16px 0 6px">What the model leans on</h3>
+  <div class="wrap"><table id="pImpT"></table></div>
 </section>
 
 <section class="panel" aria-labelledby="h5">
@@ -103,10 +127,11 @@ ul{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
     <tbody>
       <tr><td>98 hand-written scam and normal patterns (English, Hinglish, Hindi, Bengali)</td><td>Training</td><td>Publicly reported Indian scam patterns</td></tr>
       <tr><td>28 scam patterns written from official descriptions</td><td>Training</td><td><a href="https://i4c.mha.gov.in/advisories.aspx">44 I4C advisories</a> and the RBI BE(A)WARE booklet</td></tr>
-      <tr><td>145 scam and normal patterns in Tamil, Telugu, Kannada, Marathi and Gujarati (13 scam, 16 normal per language)</td><td>Training</td><td>Hand-written from the same scam patterns</td></tr>
+      <tr><td>232 scam and normal patterns in Tamil, Telugu, Kannada, Marathi, Gujarati, Odia, Malayalam and Punjabi (13 scam, 16 normal per language)</td><td>Training</td><td>Hand-written from the same scam patterns</td></tr>
       <tr><td>12 money-related normal messages</td><td>Training</td><td>Hand-written (refunds, bills, OTPs, job replies)</td></tr>
       <tr><td>800 real normal SMS</td><td>Training</td><td><a href="https://archive.ics.uci.edu/dataset/228/sms+spam+collection">UCI SMS Spam Collection</a>, normal messages only (CC BY 4.0)</td></tr>
       <tr><td>4,027 real normal SMS</td><td>Testing only</td><td>UCI SMS Spam Collection, the rest of the normal messages</td></tr>
+      <tr><td>7,900 simulated UPI accounts with 90-day ledgers</td><td>Payee model</td><td>Simulated from reported mule patterns (model/upi_sim.py)</td></tr>
       <tr><td>4 scam messages quoted word for word</td><td>Testing only</td><td>I4C advisories 156 and 160, RBI BE(A)WARE</td></tr>
     </tbody>
   </table></div>
@@ -114,7 +139,7 @@ ul{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
   <ul>
     <li>Most scam training messages are written from official descriptions, not collected from victims. Production would train on consented user reports and Paytm's fraud labels.</li>
     <li>The real normal SMS are English messages from around 2011, mostly UK and Singapore. They test false alarms on everyday chat, not Indian payment messages.</li>
-    <li>The Tamil, Telugu, Kannada, Marathi and Gujarati examples are hand-written and few (29 patterns per language), so those numbers are indicative. Romanised text (Tanglish, Manglish) is not covered yet.</li>
+    <li>The regional-language examples are hand-written and few (29 patterns per language), so those numbers are indicative. Romanised text (Tanglish, Manglish) is not covered yet.</li>
     <li>Only 4 real scam messages are quoted in official documents, so that test is small.</li>
     <li>Settings were picked on held-out patterns only, never on the real test sets.</li>
   </ul>
@@ -143,6 +168,8 @@ function tiles() {
     E.quotes.map((q) => `<tr><td>${esc(q.text)}${q.text.length >= 60 ? "…" : ""}</td><td>${q.p_scam.toFixed(2)}</td><td class="${q.p_scam > 0.5 ? "ok" : "miss"}">${q.p_scam > 0.5 ? "Caught" : "Missed"}</td></tr>`).join("") + `</tbody>`;
   $("langT").innerHTML = `<thead><tr><th>Language</th><th>Scams caught</th><th>False alarms</th><th>Messages tested</th></tr></thead><tbody>` +
     (E.by_lang || []).map((b) => `<tr><td>${esc(b.lang)}</td><td>${pct(b.recall)}</td><td>${pct(b.false_alarm)}</td><td>${b.n_scam} scam, ${b.n_safe} normal</td></tr>`).join("") + `</tbody>`;
+  $("cmpT").innerHTML = `<thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>False alarms</th><th>False alarms, real SMS</th></tr></thead><tbody>` +
+    (E.compare || []).map((c, i) => `<tr class="${i === 0 ? "best" : ""}"><td>${esc(c.model)}</td><td>${c.precision.toFixed(3)}</td><td>${c.recall.toFixed(3)}</td><td>${pct(c.false_alarm)}</td><td>${pct(c.uci_false_alarm, 2)}</td></tr>`).join("") + `</tbody>`;
   $("curveT").innerHTML = `<thead><tr><th>Threshold</th><th>Precision</th><th>Recall</th><th>False alarms</th><th>False alarms, real SMS</th></tr></thead><tbody>` +
     E.curve.map((c) => `<tr><td>${c.t.toFixed(2)}</td><td>${c.precision.toFixed(3)}</td><td>${c.recall.toFixed(3)}</td><td>${pct(c.false_alarm)}</td><td>${pct(c.uci_false_alarm, 2)}</td></tr>`).join("") + `</tbody>`;
 }
@@ -197,6 +224,25 @@ function sel() {
     <div class="h">Normal</div><div><b>${p.fp}</b>false alarms</div><div><b>${p.tn}</b>correctly passed</div>`;
   setMark(p);
 }
+
+const CLASS_NAME = {person: "Normal person", new_person: "New person (just joined UPI)", family_forward: "Family member passing money on", merchant: "Shop", new_merchant: "New shop", landlord: "Landlord", freelancer: "Freelancer", collector: "Group collector (trips, rent)", mule: "Mule account", mule_aged: "Old account sold to a scammer", mule_patient: "Careful mule (slow, few payers)", scam_front: "Scam front account"};
+const FEAT_NAME = {age_days: "Account age", in_cnt_30: "Payments received, 30 days", in_sum_30_log: "Money received, 30 days", payers_30: "Different payers, 30 days", payer_states_30: "Payer states, 30 days", new_payer_frac: "Share of first-time payers", round_frac: "Share of round amounts", median_in_log: "Typical amount received", passthrough: "Share sent straight out", hold_min_log: "How long money stays", night_frac: "Share at night", burst: "Busiest hour", reports: "Scam reports", is_merchant: "Registered shop"};
+fetch("payee_model.json").then((r) => r.json()).then((m) => {
+  const P = m.eval, gb = P.compare[P.compare.length - 1], sp = P.second_population;
+  $("pTiles").innerHTML = [
+    ["Accounts simulated", P.n_accounts.toLocaleString("en-IN"), `${pct(P.mule_share, 0)} of them mule or scam accounts.`],
+    ["Mules caught", pct(gb.recall), `Precision ${gb.precision.toFixed(2)}, false alarms ${pct(gb.false_alarm)}.`],
+    ["On a fresh population", pct(sp.recall), `A second simulation with a different seed: precision ${sp.precision.toFixed(2)}, false alarms ${pct(sp.false_alarm)}.`],
+  ].map(([k, v, p]) => `<div class="tile"><span>${k}</span><div class="num">${v}</div><p>${p}</p></div>`).join("");
+  $("pCmpT").innerHTML = `<thead><tr><th>Model</th><th>AUC</th><th>Precision</th><th>Recall</th><th>False alarms</th></tr></thead><tbody>` +
+    P.compare.map((c) => `<tr class="${c === gb ? "best" : ""}"><td>${esc(c.model)}${c === gb ? " (used)" : ""}</td><td>${c.auc.toFixed(3)}</td><td>${c.precision.toFixed(3)}</td><td>${c.recall.toFixed(3)}</td><td>${pct(c.false_alarm, 2)}</td></tr>`).join("") + `</tbody>`;
+  const cls = Object.entries(P.by_class).sort((a, b) => (a[1].mule - b[1].mule) || (b[1].flagged - a[1].flagged));
+  $("pClassT").innerHTML = `<thead><tr><th>Account type</th><th>Really a mule?</th><th>Flagged</th><th>Accounts</th></tr></thead><tbody>` +
+    cls.map(([k, c]) => `<tr><td>${esc(CLASS_NAME[k] || k)}</td><td>${c.mule ? "Yes" : "No"}</td><td class="${c.mule ? (c.flagged > 0.9 ? "ok" : "miss") : (c.flagged > 0.05 ? "miss" : "ok")}">${pct(c.flagged)}</td><td>${c.n.toLocaleString("en-IN")}</td></tr>`).join("") + `</tbody>`;
+  const imp = P.importance.slice(0, 6), top = imp[0].importance;
+  $("pImpT").innerHTML = `<thead><tr><th>Feature</th><th>Share of the model's splits</th></tr></thead><tbody>` +
+    imp.map((f) => `<tr><td>${esc(FEAT_NAME[f.feature] || f.feature)}</td><td><i class="hbar" style="width:${Math.max(2, f.importance / top * 160)}px"></i>${pct(f.importance)}</td></tr>`).join("") + `</tbody>`;
+}).catch(() => { $("pTiles").textContent = "Could not load payee_model.json."; });
 
 fetch("model.json").then((r) => r.json()).then((m) => {
   E = m.eval;
