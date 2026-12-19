@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kavach · how it decides</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&display=swap">
+<script>if (new URLSearchParams(location.search).has("embed")) { document.documentElement.classList.add("embed"); document.documentElement.dataset.theme = "light"; }</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Oriya:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--mute:light-dark(#525a6e,#9aa3bb);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d6ddf3,#273052);--cob:#1240e0;--red:#d7263d;--amb:#c77700;--grn:#13865b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Gujarati",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.num{font-family:"Space Grotesk",Inter,"Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Gujarati",sans-serif;line-height:1.1;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Gujarati","Noto Sans Oriya","Noto Sans Malayalam","Noto Sans Gurmukhi",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,"Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada","Noto Sans Gujarati","Noto Sans Oriya","Noto Sans Malayalam","Noto Sans Gurmukhi",sans-serif;line-height:1.1;margin:0}
 button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--zone);padding:0 14px}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
@@ -24,10 +25,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .strip div{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between}
 .strip h1{font-size:clamp(26px,4vw,40px)}
 .strip p{margin:0;opacity:.9;font-size:14px}
+.strip a{color:#fff;font-weight:600}
+.embed .strip,.embed .how{display:none}.embed main{padding-top:12px}
 </style>
 <header class="strip"><div>
   <h1>How Kavach decides</h1>
-  <p><a href="./" style="color:#fff;font-weight:600">Open the app →</a></p>
+  <p><a href="./">Open the app →</a></p>
 </div></header>
 
 <style>
@@ -73,7 +76,7 @@ textarea{min-height:96px;resize:vertical}
   <label class="tog"><input type="checkbox" id="mismatch"> Claims to be a business or office, UPI ID is a personal number</label>
   <label class="tog"><input type="checkbox" id="share"> Screen-sharing app running</label>
   <div class="row2"><div><label for="call">On a live call (minutes)</label><input id="call" type="number" min="0"></div>
-  <div><label for="lang">Warning language</label><select id="lang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="kn">ಕನ್ನಡ</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option></select></div></div>
+  <div><label for="lang">Warning language</label><select id="lang"></select></div></div>
   <p class="note">Scenarios are made-up examples based on publicly reported scam patterns.</p>
   <h3 style="font-size:15px;margin:16px 0 4px">Trusted payees</h3>
   <p class="note" style="margin-top:0">Added when the user taps "This is safe" on a "Check first" warning. Trust lowers the score but never switches checks off.</p>
@@ -174,7 +177,7 @@ textarea{min-height:96px;resize:vertical}
   <dl class="kv">
     <dt>Scam probability</dt><dd id="mP">no message</dd>
     <dt>Playbook</dt><dd id="mT">–</dd>
-    <dt>Languages</dt><dd>English, Hinglish, हिन्दी, বাংলা, தமிழ், తెలుగు, ಕನ್ನಡ, मराठी, ગુજરાતી in one model</dd>
+    <dt>Languages</dt><dd>English, Hinglish, हिन्दी, বাংলা, ଓଡ଼ିଆ, मराठी, മലയാളം, ಕನ್ನಡ, தமிழ், తెలుగు, ગુજરાતી, ਪੰਜਾਬੀ in one model</dd>
   </dl>
   <h3 style="font-size:15px;margin:18px 0 6px">How each signal moved the risk</h3>
   <div id="sigs"></div>
@@ -192,7 +195,7 @@ textarea{min-height:96px;resize:vertical}
 <section class="how" aria-label="How it works">
   <div><h3>Reads the scam script</h3><p>A multilingual text model scores the message the user got and names the playbook: KYC, digital arrest, refund-collect, prize, task job, fake care.</p></div>
   <div><h3>Adds what Paytm knows</h3><p>New payee, UPI ID age, community reports, amount spike, collect request, live call, screen sharing, name mismatch.</p></div>
-  <div><h3>Warns in your language</h3><p>A short reason in English, Hindi, Bengali, Tamil, Telugu, Kannada, Marathi or Gujarati, spoken aloud, with Cancel first. High risk adds a 10-second pause before "Pay anyway".</p></div>
+  <div><h3>Warns in your language</h3><p>A short reason in any of the 12 languages Paytm offers, spoken aloud, with Cancel first. High risk adds a 10-second pause before "Pay anyway".</p></div>
   <div><h3>Stays on the phone</h3><p>Message text is scored on-device and never uploaded, to fit DPDP consent rules. Reports feed the shared scam list.</p></div>
 </section>
 
@@ -205,22 +208,26 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;"
 let MODEL = null, current = 0, lastRes = null;
 
 const SCN = [
-  {k:"Refund trap", payee:"Refund Desk", vpa:"refund.desk2291@upi", amount:4999, msg:"You have received a refund of Rs 4,999 for your cancelled order. Approve the request and enter UPI PIN to receive the money in your account.", past:0, age:2, rep:14, usual:650, collect:true, mismatch:false, share:false, call:0, lang:"en", claim:""},
-  {k:"Digital arrest", payee:"RBI Verification Account", vpa:"9988776655@upi", amount:49000, msg:"मैं CBI से बोल रहा हूँ। आपके आधार से मनी लॉन्ड्रिंग केस जुड़ा है, आप डिजिटल अरेस्ट में हैं। किसी को मत बताइए, जाँच के लिए 49,000 रुपये सुरक्षित खाते में भेजिए।", past:0, age:5, rep:3, usual:600, collect:false, mismatch:true, share:false, call:38, lang:"hi", claim:"RBI"},
-  {k:"Bijli bill", payee:"WBSEDCL Bill Officer", vpa:"9933221100@upi", amount:1999, msg:"আজ রাত ৯:৩০-এ আপনার বিদ্যুৎ সংযোগ বিচ্ছিন্ন করা হবে, গত মাসের বিল আপডেট হয়নি। এখনই অফিসারকে ফোন করুন এবং বিল জমা দিন।", past:0, age:11, rep:6, usual:700, collect:false, mismatch:true, share:false, call:4, lang:"bn", claim:"বিদ্যুৎ দপ্তর"},
-  {k:"Fake care", payee:"Wallet Support Team", vpa:"walletcare.help@upi", amount:9999, msg:"Customer care here. Your wallet is blocked. Install AnyDesk and share the code, then pay Rs 9,999 security amount to unblock.", past:0, age:3, rep:0, usual:800, collect:false, mismatch:false, share:true, call:12, lang:"en", claim:""},
-  {k:"KYC trap (ಕನ್ನಡ)", payee:"SBI KYC Desk", vpa:"sbikyc.update@upi", amount:10, msg:"ನಿಮ್ಮ SBI ಖಾತೆಯ KYC ಬಾಕಿ ಇದೆ. 24 ಗಂಟೆಗಳಲ್ಲಿ ನಿಮ್ಮ UPI ಸ್ಥಗಿತಗೊಳ್ಳುತ್ತದೆ. ಈಗಲೇ ಲಿಂಕ್ ಕ್ಲಿಕ್ ಮಾಡಿ sbi-kyc-verify.in", past:0, age:4, rep:2, usual:500, collect:false, mismatch:true, share:false, call:0, lang:"kn", claim:"SBI"},
-  {k:"Task job (தமிழ்)", payee:"VIP Task Team", vpa:"viptask.earn@upi", amount:2000, msg:"பகுதி நேர வேலை: யூடியூப் வீடியோக்களை லைக் செய்து தினமும் 3000 ரூபாய் சம்பாதிக்கலாம். VIP டாஸ்க்குக்கு 2,000 ரூபாய் கட்டுங்கள்", past:0, age:9, rep:5, usual:400, collect:false, mismatch:false, share:false, call:0, lang:"ta", claim:""},
-  {k:"Big first payment", payee:"Anil Kumar", vpa:"anil.k1987@upi", amount:18000, msg:"", past:0, age:400, rep:0, usual:2000, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
-  {k:"New tea stall", payee:"Chai Tapri", vpa:"chaitapri.blr@paytm", amount:20, msg:"", past:0, age:1, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
-  {k:"Kirana QR", payee:"Sharma Kirana", vpa:"sharmakirana@upi", amount:240, msg:"", past:12, age:640, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
-  {k:"Paying a friend", payee:"Rahul Verma", vpa:"rahul.v@upi", amount:500, msg:"Bhai paise bhej de dinner ke, kal wapas kar dunga", past:6, age:900, rep:0, usual:450, collect:false, mismatch:false, share:false, call:0, lang:"hi", claim:""},
+  {k:"Refund trap", payee:"Refund Desk", vpa:"refund.desk2291@ibl", amount:4999, msg:"You have received a refund of Rs 4,999 for your cancelled order. Approve the request and enter UPI PIN to receive the money in your account.", past:0, age:2, rep:14, usual:650, collect:true, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"Digital arrest", payee:"RBI Verification Account", vpa:"9988776655@ybl", amount:49000, msg:"मैं CBI से बोल रहा हूँ। आपके आधार से मनी लॉन्ड्रिंग केस जुड़ा है, आप डिजिटल अरेस्ट में हैं। किसी को मत बताइए, जाँच के लिए 49,000 रुपये सुरक्षित खाते में भेजिए।", past:0, age:5, rep:3, usual:600, collect:false, mismatch:true, share:false, call:38, lang:"hi", claim:"RBI"},
+  {k:"Bijli bill", payee:"WBSEDCL Bill Officer", vpa:"9933221100@axl", amount:1999, msg:"আজ রাত ৯:৩০-এ আপনার বিদ্যুৎ সংযোগ বিচ্ছিন্ন করা হবে, গত মাসের বিল আপডেট হয়নি। এখনই অফিসারকে ফোন করুন এবং বিল জমা দিন।", past:0, age:11, rep:6, usual:700, collect:false, mismatch:true, share:false, call:4, lang:"bn", claim:"বিদ্যুৎ দপ্তর"},
+  {k:"Fake care", payee:"Wallet Support Team", vpa:"walletcare.help@apl", amount:9999, msg:"Customer care here. Your wallet is blocked. Install AnyDesk and share the code, then pay Rs 9,999 security amount to unblock.", past:0, age:3, rep:0, usual:800, collect:false, mismatch:false, share:true, call:12, lang:"en", claim:""},
+  {k:"KYC trap (ಕನ್ನಡ)", payee:"SBI KYC Desk", vpa:"sbikyc.update@ybl", amount:10, msg:"ನಿಮ್ಮ SBI ಖಾತೆಯ KYC ಬಾಕಿ ಇದೆ. 24 ಗಂಟೆಗಳಲ್ಲಿ ನಿಮ್ಮ UPI ಸ್ಥಗಿತಗೊಳ್ಳುತ್ತದೆ. ಈಗಲೇ ಲಿಂಕ್ ಕ್ಲಿಕ್ ಮಾಡಿ sbi-kyc-verify.in", past:0, age:4, rep:2, usual:500, collect:false, mismatch:true, share:false, call:0, lang:"kn", claim:"SBI"},
+  {k:"Task job (தமிழ்)", payee:"VIP Task Team", vpa:"viptask.earn@okaxis", amount:2000, msg:"பகுதி நேர வேலை: யூடியூப் வீடியோக்களை லைக் செய்து தினமும் 3000 ரூபாய் சம்பாதிக்கலாம். VIP டாஸ்க்குக்கு 2,000 ரூபாய் கட்டுங்கள்", past:0, age:9, rep:5, usual:400, collect:false, mismatch:false, share:false, call:0, lang:"ta", claim:""},
+  {k:"KYC trap (ଓଡ଼ିଆ)", payee:"SBI KYC Desk", vpa:"sbikyc.update@ybl", amount:10, msg:"ଆପଣଙ୍କ SBI KYC ବାକି ଅଛି, 24 ଘଣ୍ଟାରେ UPI ବନ୍ଦ ହେବ। ଏବେ ଲିଙ୍କରେ କ୍ଲିକ କରନ୍ତୁ", past:0, age:4, rep:3, usual:500, collect:false, mismatch:true, share:false, call:0, lang:"or", claim:"SBI"},
+  {k:"Digital arrest (മലയാളം)", payee:"Cyber Police Desk", vpa:"9988776655@ybl", amount:50000, msg:"നിങ്ങൾ ഡിജിറ്റൽ അറസ്റ്റിലാണ്, പോലീസ് വീഡിയോ കോളിലുണ്ട്. 50,000 രൂപ ഉടൻ അയയ്ക്കുക", past:0, age:5, rep:3, usual:900, collect:false, mismatch:true, share:false, call:41, lang:"ml", claim:"Police"},
+  {k:"Big first payment", payee:"Anil Kumar", vpa:"anil.k1987@okaxis", amount:18000, msg:"", past:0, age:400, rep:0, usual:2000, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"New tea stall", payee:"Chai Tapri", vpa:"paytmqr1y7xk2m9pq@paytm", amount:20, msg:"", past:0, age:1, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"Kirana QR", payee:"Sharma Kirana Store", vpa:"paytmqr2810050501011ks7@paytm", amount:240, msg:"", past:12, age:640, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"Chai money (ਪੰਜਾਬੀ)", payee:"Gurpreet Singh", vpa:"gurpreet.singh.ldh@okicici", amount:60, msg:"ਭਰਾ, ਚਾਹ ਦੇ ਪੈਸੇ ਮੈਂ ਦੇ ਦਿੱਤੇ, ਕੱਲ੍ਹ ਮਿਲਦੇ ਹਾਂ", past:9, age:1200, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"pa", claim:""},
+  {k:"Paying a friend", payee:"Arjun Reddy", vpa:"arjunreddy.k@ibl", amount:500, msg:"Bhai paise bhej de dinner ke, kal wapas kar dunga", past:6, age:900, rep:0, usual:450, collect:false, mismatch:false, share:false, call:0, lang:"hi", claim:""},
 ];
 
 const TYPE_NAME = {kyc_expiry:"Fake KYC expiry", digital_arrest:"Digital arrest", refund_collect:"Refund / collect trick", prize:"Lottery / prize fee", job_task:"Task job", investment:"Guaranteed-return investment", utility_disconnect:"Power cut threat", parcel_customs:"Parcel / customs fee", wrong_transfer:"Sent-by-mistake", customer_care:"Fake customer care"};
-const SIG_NAME = {message:"Scam script in message", collect:"Collect request", newPayee:"First payment to payee", youngPayee:"New UPI ID", reports:"Community scam reports", amountSpike:"Unusual amount", onCall:"Live call while paying", screenShare:"Screen sharing on", nameMismatch:"Name vs UPI ID mismatch", lateNight:"Late night", trustedPayee:"Paid many times before"};
+const SIG_NAME = {payee:"Mule-account model", qrName:"QR name vs bank name", fakeMerchant:"Shop QR, personal account", receiveTrick:"\"Receive money\" wording", unknownHandle:"Unknown UPI handle", lookalike:"Look-alike letters", message:"Scam script in message", collect:"Collect request", newPayee:"First payment to payee", youngPayee:"New UPI ID", reports:"Community scam reports", amountSpike:"Unusual amount", onCall:"Live call while paying", screenShare:"Screen sharing on", nameMismatch:"Name vs UPI ID mismatch", lateNight:"Late night", trustedPayee:"Paid many times before"};
 
-const T = window.KavachText;
+const T = window.KavachText, LANGS = window.KavachLangs;
+$("lang").innerHTML = Object.entries(LANGS.names).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("");
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const inr = (n) => Number(n).toLocaleString("en-IN");
 
@@ -310,7 +317,7 @@ let timer = null;
 function closeAll() { $("sheet").classList.remove("on"); $("done").classList.remove("on"); $("scan").classList.remove("on"); clearInterval(timer); try { speechSynthesis.cancel(); } catch (e) {} }
 
 function speak(text, L) {
-  try { const u = new SpeechSynthesisUtterance(text); u.lang = {en:"en-IN", hi:"hi-IN", bn:"bn-IN", ta:"ta-IN", te:"te-IN", kn:"kn-IN", mr:"mr-IN", gu:"gu-IN"}[L]; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  try { const u = new SpeechSynthesisUtterance(text); u.lang = LANGS.voice[L] || "en-IN"; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
 }
 
 function pay() {
