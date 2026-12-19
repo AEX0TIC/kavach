@@ -69,7 +69,15 @@ const CODES = [
   {bad: null, what: "Not a payment QR", why: "A website link, not a UPI QR. Kavach says \"Invalid QR\" and stops.",
    raw: "https://example.com/offer", label: "Website link", sub: "example.com/offer"},
 ];
-const showApp = (url) => { document.getElementById("appQr").innerHTML = svg(url); document.getElementById("appUrl").textContent = url; };
+const showApp = (url) => {
+  // 127.0.0.1 on a phone means the phone itself, so never offer that as a QR.
+  if (/^https?:\/\/(127\.|localhost|\[::1\])/i.test(url)) {
+    document.getElementById("appQr").innerHTML = "";
+    document.getElementById("appUrl").textContent = "Start Kavach with: python serve.py, then reload this page";
+    return;
+  }
+  document.getElementById("appQr").innerHTML = svg(url); document.getElementById("appUrl").textContent = url;
+};
 showApp(location.origin + location.pathname.replace(/qr\.html$/, ""));
 // serve.py tells us the HTTPS address the phone should use (the camera needs HTTPS).
 fetch("__lan").then((r) => r.ok ? r.json() : null).then((j) => { if (j && j.url) showApp(j.url); }).catch(() => {});
