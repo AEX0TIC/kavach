@@ -213,6 +213,12 @@ svg{width:24px;height:24px;flex:none}
 .verdict.ok .pct{background:var(--green)}
 .verdict p{margin:0;font-size:15px}
 .verdict .kept{font-size:12.5px;color:var(--mute)}
+.linkbtn{color:var(--red);font-weight:700;text-decoration:underline;margin-top:14px;min-height:44px;padding:0 12px}
+a.b{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.hp{color:var(--ink);font-size:15px;margin:6px 0 4px}
+.hl{display:block;font-size:13px;color:var(--mute);margin:16px 0 6px}
+#hText{font-size:13px;font-family:ui-monospace,Consolas,monospace;resize:none}
+#scamHelp{z-index:7}
 .done{background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center}
 .tick{width:84px;height:84px;border-radius:50%;background:var(--green);color:#fff;font-size:44px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;animation:pop .35s ease-out}
 .tick.stop{background:var(--red)}.tick.wait{background:var(--amber)}

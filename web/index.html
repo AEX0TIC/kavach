@@ -175,6 +175,24 @@
     </div>
     <div class="layer checking" id="paying" aria-live="polite"><div class="spin" aria-hidden="true"></div><p data-t="pinWait">Processing payment</p></div>
 
+    <!-- After a scam: the first hour matters -->
+    <div class="layer sheet" id="scamHelp" role="dialog" aria-modal="true" aria-labelledby="hT">
+      <div class="card">
+        <h2 id="hT" data-t="helpT">Act now: the first hour matters</h2>
+        <p class="hp" data-t="helpP">Call 1930, the cyber fraud helpline. If you report quickly, banks can freeze the money.</p>
+        <div class="btns">
+          <a class="b cancel" href="tel:1930" id="hCall" data-t="call1930">Call 1930</a>
+          <a class="b soft" href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer" data-t="reportOnline">Report at cybercrime.gov.in</a>
+        </div>
+        <label class="hl" for="hText" data-t="complaint">Details for your complaint</label>
+        <textarea class="field" id="hText" rows="6" readonly></textarea>
+        <div class="btns">
+          <button class="b go" id="hCopy" type="button" data-t="copyDetails">Copy details</button>
+          <button class="b go" id="hClose" type="button" data-t="close">Close</button>
+        </div>
+      </div>
+    </div>
+
     <!-- warning at pay time -->
     <div class="layer sheet" id="sheet" role="alertdialog" aria-modal="true" aria-labelledby="vTitle">
       <div class="card">
@@ -194,6 +212,7 @@
       <p class="meta" id="doneMeta"></p>
       <p class="demo" data-t="demoNote">Demo: no real money moved.</p>
       <button class="btn" id="doneHome" data-t="done">Done</button>
+      <button class="linkbtn" id="doneScam" type="button" data-t="scammed" hidden>I've been scammed</button>
     </div>
 
     <!-- settings / language -->

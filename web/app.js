@@ -27,7 +27,7 @@ let paidLog = store.get("paid", {});            // vpa -> {n, a, d}
 const device = store.get("device", {call: 0, share: false});   // set from the presenter panel
 let MODEL = null, PAYEE = null, DB = {accounts: {}, contacts: {}, qr_names: {}};
 let cur = null;           // {upi, fromQr, name, contact}
-let timer = null, pinDigits = "", pendingMsg = "";
+let timer = null, pinDigits = "", pendingMsg = "", lastPay = null;
 const t = () => T[L];
 
 // ---------- language ----------
@@ -61,7 +61,7 @@ function show(id, mode = "push") {
 }
 function back() { if (depth > 0) history.back(); else show("sHome", "replace"); }
 function closeLayers() {
-  ["sheet", "settings", "demo", "done", "checking", "pin", "paying"].forEach((id) => $(id).classList.remove("on"));
+  ["sheet", "settings", "demo", "done", "checking", "pin", "paying", "scamHelp"].forEach((id) => $(id).classList.remove("on"));
   pinDigits = "";
   clearInterval(timer);
 }
@@ -73,6 +73,7 @@ const openLayer = () => ["sheet", "settings", "demo", "pin"].find((id) => $(id).
 window.addEventListener("popstate", (e) => {
   if (!$("viewer").hidden) { closeViewer(); return; }
   const st = e.state || {s: "sHome", d: 0};
+  if ($("scamHelp").classList.contains("on")) { $("scamHelp").classList.remove("on"); history.pushState({s: onScreen(), d: depth}, ""); return; }
   // Back while a sheet or the receipt is open closes it instead of changing screen.
   if (openLayer() || $("done").classList.contains("on")) {
     const wasDone = $("done").classList.contains("on");
@@ -382,10 +383,28 @@ function finish(title, body, kind, meta) {
   $("sheet").classList.remove("on"); clearInterval(timer);
   $("doneT").textContent = title; $("doneP").textContent = body; $("doneMeta").textContent = meta || "";
   $("doneMeta").hidden = !meta;
+  $("doneScam").hidden = true;
   $("doneIcon").className = "tick" + (kind ? " " + kind : ""); $("doneIcon").textContent = kind === "stop" ? "✕" : kind === "wait" ? "…" : "✓";
   $("done").classList.add("on");
 }
 $("doneHome").addEventListener("click", goHome);
+
+// ---------- after a scam: 1930 and a ready complaint ----------
+$("doneScam").addEventListener("click", () => {
+  if (!lastPay) return;
+  const p = lastPay;
+  $("hText").value = ["UPI fraud complaint", "Paid to: " + p.name, "UPI ID: " + p.vpa, "Amount: Rs " + inr(p.amt),
+    "Date and time: " + p.when, "UPI reference no.: " + p.ref, "Paid from: Kavach Demo Bank, account ending 4821"].join("\n");
+  myReports[p.vpa] = (myReports[p.vpa] || 0) + 1; store.set("reports", myReports);   // also flags the account for others
+  $("scamHelp").classList.add("on");
+});
+$("hClose").addEventListener("click", () => $("scamHelp").classList.remove("on"));
+$("hCopy").addEventListener("click", async () => {
+  const text = $("hText").value;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { $("hText").select(); try { document.execCommand("copy"); } catch (e2) { /* select is the fallback */ } }
+  toast(t().copied);
+});
 
 // ---------- check a message (pasted, or shared from the SMS app) ----------
 $("bMsg").addEventListener("click", () => { $("mIn").value = pendingMsg; $("mRes").hidden = true; show("sMsg"); setTimeout(() => $("mIn").focus(), 200); });
@@ -457,6 +476,9 @@ function completePayment() {
   const ref = String(Date.now()).slice(-6) + String(Math.floor(1e5 + Math.random() * 9e5));
   const when = new Date().toLocaleString("en-IN", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
   finish(x.donePaid, fill(x.paidTo, {a: inr(amt), n: cur.name}), "", when + " · " + fill(x.refNo, {r: ref}));
+  lastPay = {name: cur.name, vpa: cur.upi.vpa, amt, ref,
+    when: new Date().toLocaleString("en-IN", {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"})};
+  $("doneScam").hidden = false;
 }
 
 // ---------- step 4: pay ----------
