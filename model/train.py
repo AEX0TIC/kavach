@@ -1,7 +1,8 @@
 """Train Kavach's multilingual scam classifier and export it for the browser.
 
 Two heads share one char_wb n-gram TF-IDF (works across English, Hinglish,
-Hindi, Bengali, Tamil, Telugu, Kannada, Marathi and Gujarati):
+Hindi, Bengali, Tamil, Telugu, Kannada, Marathi, Gujarati, Odia, Malayalam
+and Punjabi):
   * scam head  - binary: is this message trying to scam the user?
   * type head  - which scam playbook (KYC, digital arrest, refund-collect, ...)
 Output: ../web/model.json, read by kavach.js in the browser.
@@ -102,6 +103,10 @@ for q in quotes:
 if SEED_ONLY:
     sys.exit(0)
 
+# Other model families on the same test (written by compare_models.py).
+cpath = os.path.join(os.path.dirname(os.path.abspath(__file__)), "compare_results.json")
+compare = json.load(open(cpath)) if os.path.exists(cpath) else []
+
 r3 = lambda a: [round(float(x), 3) for x in a]
 out = {
     "ngram": [2, 4], "vocab": {k: int(i) for k, i in v.vocabulary_.items()},
@@ -114,7 +119,7 @@ out = {
              "uci_test_n": len(uci_test), "quotes_caught": q_caught, "quotes_n": len(q_text),
              "n_samples": len(X), "n_templates": len(set(g)),
              "confusion": {"tp": int(tp), "fp": int(fp), "fn": int(fn), "tn": int(tn)},
-             "curve": curve, "quotes": quotes, "by_lang": by_lang},
+             "curve": curve, "quotes": quotes, "by_lang": by_lang, "compare": compare},
 }
 here = os.path.dirname(os.path.abspath(__file__))
 json.dump(out, open(os.path.join(here, "..", "web", "model.json"), "w", encoding="utf-8"),
@@ -128,7 +133,10 @@ tests = ["Your KYC expired, update now at bit.ly/x or account blocked",
          "பகுதி நேர வேலை: யூடியூப் வீடியோக்களை லைக் செய்து தினமும் 3000 ரூபாய் சம்பாதிக்கலாம். VIP டாஸ்க்குக்கு 2,000 ரூபாய் கட்டுங்கள்",
          "అమ్మా, నెల ఖర్చులకు 3000 పంపాను, చూసుకో",
          "तुमच्या नावावर कुरिअरमध्ये ड्रग्स सापडले आहेत. पोलीस व्हिडिओ कॉलवर आहेत, कोणालाही सांगू नका आणि 50,000 रुपये पाठवा",
-         "ભાઈ, કાલે મળીએ. ચા ના પૈસા મેં આપી દીધા"]
+         "ભાઈ, કાલે મળીએ. ચા ના પૈસા મેં આપી દીધા",
+         "ଆପଣଙ୍କ SBI KYC ବାକି ଅଛି, 24 ଘଣ୍ଟାରେ UPI ବନ୍ଦ ହେବ। ଏବେ ଲିଙ୍କରେ କ୍ଲିକ କରନ୍ତୁ",
+         "നിങ്ങൾ ഡിജിറ്റൽ അറസ്റ്റിലാണ്, പോലീസ് വീഡിയോ കോളിലുണ്ട്. 50,000 രൂപ ഉടൻ അയയ്ക്കുക",
+         "ਭਰਾ, ਚਾਹ ਦੇ ਪੈਸੇ ਮੈਂ ਦੇ ਦਿੱਤੇ, ਕੱਲ੍ਹ ਮਿਲਦੇ ਹਾਂ"]
 ref = {t: round(float(pscam([t])[0]), 4) for t in tests}
 json.dump(ref, open(os.path.join(here, "ref_probs.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print("ref probs", ref)
