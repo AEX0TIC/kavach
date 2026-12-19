@@ -316,7 +316,10 @@ $("again").addEventListener("click", closeAll);
 load(0);
 fetch("model.json").then((r) => r.json()).then((m) => {
   MODEL = m;
-  $("evalNote").textContent = `Seed model: ${m.eval.n_samples} messages from ${m.eval.n_templates} scam and normal patterns. On patterns held out of training: precision ${m.eval.precision}, recall ${m.eval.recall}. Signal weights are starting values the pilot will learn.`;
+  const e = m.eval, pct = (x) => (x * 100).toFixed(1) + "%";
+  $("evalNote").textContent = `Model: ${e.n_samples.toLocaleString("en-IN")} messages (Indian scam patterns from I4C and RBI advisories, plus real normal SMS). On patterns held out of training: precision ${e.precision}, recall ${e.recall}, false alarms ${pct(e.false_alarm)}.` +
+    (e.uci_test_n ? ` On ${e.uci_test_n.toLocaleString("en-IN")} real normal SMS it never saw: false alarms ${pct(e.uci_false_alarm)}.` : "") +
+    ` Signal weights are starting values the pilot will learn.`;
   update();
 }).catch(() => { $("evalNote").textContent = "Could not load the model file."; });
 window.__kavach = { load, pay, state: () => lastRes };

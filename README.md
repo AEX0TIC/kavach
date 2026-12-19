@@ -18,13 +18,34 @@ Take the model away and there is nothing left: the product *is* the scam detecti
 
 Everything runs on the device. The message text is never uploaded (DPDP consent). Only a "reported as scam" flag for a UPI ID goes back to the server.
 
-## Model results (seed data)
+## Training data
 
-- 1,176 messages from 98 hand-written scam and normal templates (`model/dataset.py`), based on publicly reported Indian scam patterns.
-- Scored on **whole templates held out of training** (GroupKFold, 5 folds), so on phrasings the model never saw: **precision 0.80, recall 0.88** for the scam head.
+| Data | Count | Source |
+|---|---|---|
+| Seed scam and normal templates (English, Hinglish, Hindi, Bengali) | 1,176 messages, 98 patterns | `model/dataset.py`, written from publicly reported Indian scam patterns |
+| Scam messages written from official advisories | 28 patterns | `model/extra_data.py`, based on 44 I4C advisories and the RBI BE(A)WARE booklet |
+| Money-related normal messages (refunds, bills, OTPs, job replies) | 12 patterns | `model/extra_data.py` |
+| Real normal SMS | 800 for training | UCI SMS Spam Collection, "ham" only (CC BY 4.0), `model/data/uci_ham.txt` |
+
+UCI "spam" is marketing spam, not scams, so it is not used.
+
+## Model results
+
+| Test | Old model (seed only) | Current model |
+|---|---|---|
+| Held-out patterns (GroupKFold, 5 folds): precision | 0.80 | **0.91** |
+| Held-out patterns: recall | 0.88 | 0.82 |
+| Held-out patterns: false-alarm rate | 27.3% | **4.7%** |
+| **4,027 real normal SMS never seen in training: false-alarm rate** | **54.0%** | **0.0%** |
+| Scam messages quoted word for word in official documents | 3 of 4 | 2 of 4 |
+
+- The real normal SMS are the 4,027 UCI messages left out of training, so this is the false-alarm rate on real messages from real people. They are English messages from around 2011, not Indian payment messages, so treat it as indicative.
+- The 4 official quotes are the only scam messages quoted word for word in the I4C and RBI documents. They are kept out of training. The current model catches the power-cut SMS and "enter PIN to receive money". It misses two very short job-offer lines ("Your CV has been selected for a job", "Accept this job and earn daily salary") that have no request for money; at the pay screen, the payment signals still apply.
+- Settings (C=10, 4,000 features) were picked on held-out patterns only, never on the real test sets.
+- Reproduce the old model's numbers with `python train.py --seed-only`.
 - The fusion weights in `web/kavach.js` are hand-set starting values; the pilot learns them from real outcomes.
 
-This is a seed model. Production would train on consented user reports and Paytm's own fraud labels.
+This is still a seed model. Production would train on consented user reports and Paytm's own fraud labels.
 
 ## Run it
 
@@ -45,7 +66,9 @@ cd model && python3 train.py   # writes web/model.json and prints held-out preci
 
 ```
 model/dataset.py   seed dataset (templates + slot filling)
-model/train.py     trains both heads, evaluates on held-out templates, exports web/model.json
+model/extra_data.py  official-advisory scam messages, extra normal messages, UCI split, real test quotes
+model/data/        UCI SMS normal messages (CC BY 4.0)
+model/train.py     trains both heads, evaluates on held-out templates and real messages, exports web/model.json
 web/kavach.js      on-device engine: exact JS port of the TF-IDF model + signal fusion
 web/model.json     exported model (vocab, idf, weights)
 web/index.html     prototype: scenario picker, phone pay screen, "what the AI sees" panel
