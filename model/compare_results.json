@@ -1,0 +1,56 @@
+[
+ {
+  "model": "Logistic regression (current)",
+  "precision": 0.915,
+  "recall": 0.855,
+  "false_alarm": 0.056,
+  "uci_false_alarm": 0.001,
+  "f1": 0.884,
+  "seconds": 3.1
+ },
+ {
+  "model": "Linear SVM",
+  "precision": 0.735,
+  "recall": 0.951,
+  "false_alarm": 0.241,
+  "uci_false_alarm": 0.0389,
+  "f1": 0.829,
+  "seconds": 3.3
+ },
+ {
+  "model": "Naive Bayes (complement)",
+  "precision": 0.701,
+  "recall": 0.791,
+  "false_alarm": 0.237,
+  "uci_false_alarm": 0.0006,
+  "f1": 0.743,
+  "seconds": 3.0
+ },
+ {
+  "model": "SGD (modified Huber)",
+  "precision": 0.935,
+  "recall": 0.846,
+  "false_alarm": 0.042,
+  "uci_false_alarm": 0.0003,
+  "f1": 0.888,
+  "seconds": 3.0
+ },
+ {
+  "model": "Random forest (300 trees)",
+  "precision": 0.972,
+  "recall": 0.807,
+  "false_alarm": 0.016,
+  "uci_false_alarm": 0.0001,
+  "f1": 0.882,
+  "seconds": 6.6
+ },
+ {
+  "model": "Neural network (1 hidden layer, 64)",
+  "precision": 0.874,
+  "recall": 0.833,
+  "false_alarm": 0.085,
+  "uci_false_alarm": 0.0029,
+  "f1": 0.853,
+  "seconds": 47.3
+ }
+]
