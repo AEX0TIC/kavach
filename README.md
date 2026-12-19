@@ -272,7 +272,7 @@ For the payee model the answer is different: account features interact (many pay
 
 **Check a message:** long-press a suspicious SMS, tap *Share → Kavach* (installed app) or paste it under *Check a message*. Kavach gives a verdict and the scam type on the phone, reads it aloud, and keeps the message for the next payment, so it already counts on the payee screen.
 
-**After a scam:** the receipt has an *I've been scammed* button. It offers 1930 (the cyber fraud helpline) to call, the cybercrime.gov.in link, and the complaint details ready to copy (payee, UPI ID, amount, time, reference number), and reports the account. The first hour matters: banks can freeze money that is reported fast.
+**After a scam:** the receipt has an *I've been scammed* button. It offers 1930 (the cyber fraud helpline) to call, the cybercrime.gov.in link, and the complaint details ready to copy (payee, UPI ID, amount, time, reference number). Reporting the account so others are warned is a separate button that asks *Are you sure?* first, so one tap never flags a contact by mistake. The first hour matters: banks can freeze money that is reported fast.
 
 **Payment history:** every demo payment is kept on the phone, so the list survives closing the app. The history screen has a large *I've been scammed* button and one on each payment. Someone who realises an hour later still finds the payment there, taps it, and gets 1930, the website and the complaint text for that exact payment. With several payments, Kavach asks which one. Each payment shows whether it was paid after a warning and whether it was already reported.
 
