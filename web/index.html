@@ -3,202 +3,207 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1a2fb8">
-<meta name="description" content="Kavach checks every UPI payment for scams on your phone, before you pay.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b3a9c">
+<meta name="description" content="Kavach checks every UPI payment for scams on your phone before you pay.">
 <title>Kavach</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Kavach">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill="currentColor"/><path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
-  <symbol id="i-at" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></symbol>
-  <symbol id="i-msg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5" stroke-linecap="round"/></symbol>
-  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
-  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></symbol>
-  <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
-  <symbol id="i-lang" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></symbol>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-shield" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 13.6-3.4-3.4 1.4-1.4 2 2 4.6-4.6 1.4 1.4-6 6Z"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3M12 4v11M7 9l5-5 5 5"/></symbol>
+  <symbol id="i-at" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm0 0v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7.5 7.5 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M20 12H5m6-7-7 7 7 7"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c2.5-2.4 3.8-5.4 3.8-9S14.5 5.4 12 3m0 18c-2.5-2.4-3.8-5.4-3.8-9S9.5 5.4 12 3M3.5 9h17M3.5 15h17"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 2.7 2 3.3-.3 1 3.2 2.9 1.6-1 3.2 1 3.2-2.9 1.6-1 3.2-3.3-.3L12 23l-2.7-2-3.3.3-1-3.2-2.9-1.6 1-3.2-1-3.2L5 6.5l1-3.2 3.3.3L12 1Zm-1.3 14.6 6-6-1.4-1.4-4.6 4.6-2-2-1.4 1.4 3.4 3.4Z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 1 21h22L12 2Zm1 16h-2v-2h2v2Zm0-4h-2v-5h2v5Z"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 9h16l-1.5-5h-13L4 9Zm0 0v11h16V9M9 20v-6h6v6M4 9c0 1.7 1.3 3 3 3s2.7-1.3 2.7-3c0 1.7 1.3 3 3 3S15 10.7 15 9c0 1.7 1.3 3 3 3s2-1.3 2-3"/></symbol>
 </svg>
 
-<div class="stage">
-  <aside class="side" aria-label="About this demo">
-    <h1><svg class="ic"><use href="#i-shield"/></svg> Kavach</h1>
-    <p class="lead">On-device AI that checks a UPI payment for scams in the second before you pay.</p>
-    <div class="openqr">
-      <div id="openQr" class="qrbox" role="img" aria-label="QR code to open this app on a phone"></div>
-      <div><b>Open on your phone</b><span id="openUrl"></span><small id="openNote"></small></div>
+<header class="top">
+  <div class="brand"><svg aria-hidden="true"><use href="#i-shield"/></svg><span>Kavach</span></div>
+  <nav class="topnav">
+    <button class="pill" data-view="lab.html" data-t="how">How Kavach decides</button>
+    <button class="pill" data-view="quality.html" data-t="quality">Model quality</button>
+  </nav>
+</header>
+
+<main class="stage">
+  <aside class="side">
+    <h1>On-device scam guard for UPI</h1>
+    <p>Kavach checks who you are paying, the QR itself and the message that came with it, in the second before you pay. Nothing leaves the phone.</p>
+    <div class="openq">
+      <div class="q" id="openQr" role="img" aria-label="QR code to open Kavach on a phone"></div>
+      <div><b data-t="openPhone">Open on your phone</b><small data-t="openPhoneSub">Scan with your phone camera</small><code id="openUrl"></code></div>
     </div>
-    <ul class="links">
-      <li><a href="qr.html">Demo QR codes to scan</a></li>
-      <li><a href="lab.html">How Kavach decides</a></li>
-      <li><a href="quality.html">Model quality</a></li>
-    </ul>
+    <a class="sidelink" href="qr.html" target="_blank" rel="noopener" data-t="testQr">Test QR codes</a>
   </aside>
 
-  <div class="device">
+  <div class="phone">
   <div class="app" id="app">
 
-    <section class="screen on" id="sHome" aria-labelledby="homeH">
-      <header class="bar">
-        <h1 class="brand" id="homeH"><svg class="ic"><use href="#i-shield"/></svg>Kavach</h1>
-        <button class="icon" id="bSettings" aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button>
-      </header>
-      <div class="scroll">
+    <!-- 1. Home -->
+    <section class="screen on" id="sHome" aria-labelledby="homeT">
+      <div class="bar">
+        <div class="logo"><svg aria-hidden="true"><use href="#i-shield"/></svg><b id="homeT">Kavach</b></div>
+        <button class="ib lang" id="bLang" aria-label="Language"><svg aria-hidden="true"><use href="#i-globe"/></svg><span id="langCode">EN</span></button>
+        <button class="ib" id="bSettings" aria-label="Settings"><svg aria-hidden="true"><use href="#i-gear"/></svg></button>
+      </div>
+      <div class="body">
         <button class="guard" id="guard" type="button">
-          <svg class="ic"><use href="#i-shield"/></svg>
-          <span><b data-t="shieldOn"></b><small data-t="shieldSub"></small></span>
+          <svg aria-hidden="true"><use href="#i-shield"/></svg>
+          <span><b data-t="on">Kavach is on</b><small data-t="onSub">Every payment is checked on this phone before you pay.</small></span>
         </button>
-        <div class="req" id="reqCard" hidden role="status">
-          <span class="req-dot" aria-hidden="true"></span>
-          <p id="reqText"></p>
-          <button class="btn small" id="reqOpen" data-t="review"></button>
+        <h2 class="h" data-t="payTitle">Pay anyone</h2>
+        <div class="acts">
+          <button class="act main m-only" id="bCam"><svg aria-hidden="true"><use href="#i-cam"/></svg><span data-t="scanCam">Scan with camera</span></button>
+          <button class="act upl" id="bUpload"><svg aria-hidden="true"><use href="#i-up"/></svg><span><b data-t="upload">Upload QR</b><small data-t="uploadSub">Photo or screenshot of a UPI QR</small><small class="d-only" data-t="dropHere">or drop a QR image here</small></span></button>
+          <button class="act" id="bId"><svg aria-hidden="true"><use href="#i-at"/></svg><span><b data-t="enterId">Enter UPI ID</b></span></button>
         </div>
-        <button class="scanbig" id="bScan"><svg class="ic"><use href="#i-qr"/></svg><span data-t="scan"></span></button>
-        <div class="actions">
-          <button id="bVpa"><svg class="ic"><use href="#i-at"/></svg><span data-t="payId"></span></button>
-          <button id="bCheck"><svg class="ic"><use href="#i-msg"/></svg><span data-t="checkMsg"></span></button>
-        </div>
-        <h2 class="sec" data-t="trustedTitle"></h2>
+        <h3 class="h3" data-t="people">People</h3>
         <ul class="people" id="people"></ul>
       </div>
     </section>
 
-    <section class="screen dark" id="sScan" aria-labelledby="scanH">
-      <header class="bar">
-        <button class="icon" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
-        <h1 id="scanH" data-t="scanTitle"></h1>
-      </header>
-      <div class="cam">
-        <video id="video" playsinline muted></video>
-        <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <p class="hint" id="scanHint" aria-live="polite"></p>
-      </div>
-      <div class="camfoot">
-        <label class="btn light" for="photo"><svg class="ic"><use href="#i-cam"/></svg><span data-t="photo"></span></label>
-        <input type="file" id="photo" accept="image/*" capture="environment" hidden>
-      </div>
+    <!-- 2a. Live camera -->
+    <section class="screen dark" id="sScan" aria-labelledby="scanT">
+      <div class="bar"><button class="ib" data-back aria-label="Back"><svg aria-hidden="true"><use href="#i-back"/></svg></button><b id="scanT" data-t="scanTitle">Scan any UPI QR</b></div>
+      <div class="cam"><video id="video" playsinline muted></video><div class="frame" aria-hidden="true"></div></div>
+      <p class="hint" id="scanHint" data-t="scanHint">Point the camera at the QR code</p>
+      <button class="btn ghost" id="bGallery" data-t="fromGallery">Upload from gallery</button>
     </section>
 
-    <section class="screen" id="sVpa" aria-labelledby="vpaH">
-      <header class="bar">
-        <button class="icon" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
-        <h1 id="vpaH" data-t="payId"></h1>
-      </header>
-      <form class="scroll" id="vpaForm" novalidate>
-        <label class="field"><span data-t="enterVpa"></span>
-          <input id="vpaIn" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@bank" required>
-        </label>
-        <p class="err" id="vpaErr" hidden></p>
-        <button class="btn primary wide" data-t="next"></button>
+    <!-- 2b. UPI ID -->
+    <section class="screen" id="sId" aria-labelledby="idT">
+      <div class="bar"><button class="ib" data-back aria-label="Back"><svg aria-hidden="true"><use href="#i-back"/></svg></button><b id="idT" data-t="enterId">Enter UPI ID</b></div>
+      <form class="body" id="idForm" novalidate>
+        <input class="field" id="idIn" type="text" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" aria-labelledby="idT" aria-describedby="idErr">
+        <p class="err" id="idErr" hidden></p>
+        <button class="btn" type="submit" data-t="next">Continue</button>
       </form>
     </section>
 
-    <section class="screen" id="sPay" aria-labelledby="payH">
-      <header class="bar">
-        <button class="icon" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
-        <h1 id="payH" data-t="payingTo"></h1>
-      </header>
-      <div class="scroll">
+    <!-- 3. Payee check -->
+    <section class="screen" id="sPayee" aria-labelledby="pName">
+      <div class="bar"><button class="ib" data-back aria-label="Back"><svg aria-hidden="true"><use href="#i-back"/></svg></button></div>
+      <div class="body">
         <div class="payee">
-          <div class="av" id="pAv" aria-hidden="true"></div>
-          <div><b id="pName"></b><span id="pVpa"></span><em class="badge" id="pBadge"></em></div>
+          <div class="av big" id="pAv"></div>
+          <h2 id="pName"></h2>
+          <p class="vpa" id="pVpa"></p>
+          <p class="since" id="pSince"></p>
+          <div class="verified" id="pBank"><small data-t="bankName">Bank verified name</small><b><span id="pBankName"></span><svg aria-hidden="true"><use href="#i-tick"/></svg></b></div>
+          <p class="unver" id="pNoBank" data-t="noBank" hidden>Name not verified</p>
+          <span class="chip" id="pMerchant" hidden><svg aria-hidden="true"><use href="#i-store"/></svg><span data-t="merchant">Verified merchant</span></span>
         </div>
-        <p class="collect" id="pCollect" hidden></p>
-        <label class="amt"><span data-t="amount"></span>
-          <span class="amtrow">₹<input id="pAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></span>
-        </label>
-        <div class="qrnote" id="pNoteWrap" hidden><small data-t="noteFromQr"></small><p id="pNote"></p></div>
-        <label class="field"><span data-t="msgLabel"></span>
-          <textarea id="pMsg" rows="3"></textarea>
-          <small class="hint2" data-t="msgHint"></small>
-        </label>
-      </div>
-      <div class="foot">
-        <p class="guardline"><svg class="ic"><use href="#i-shield"/></svg><span data-t="shieldOn"></span></p>
-        <button class="btn primary wide" id="pPay"></button>
-      </div>
-    </section>
-
-    <section class="screen" id="sCheck" aria-labelledby="checkH">
-      <header class="bar">
-        <button class="icon" data-back aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></button>
-        <h1 id="checkH" data-t="checkMsg"></h1>
-      </header>
-      <div class="scroll">
-        <p class="sub" data-t="msgCheckSub"></p>
-        <label class="field"><span class="sr" data-t="checkMsg"></span><textarea id="cMsg" rows="6"></textarea></label>
-        <button class="btn primary wide" id="cGo" data-t="checkBtn"></button>
-        <div class="verdict" id="cOut" hidden aria-live="polite"></div>
+        <div class="warn" id="pWarn" hidden>
+          <div class="wt"><svg aria-hidden="true"><use href="#i-warn"/></svg><b id="pWarnT"></b><span class="pct" id="pWarnP"></span></div>
+          <ul id="pWhy"></ul>
+          <button class="btn" id="pExit" data-t="exit">Exit</button>
+          <button class="btn soft" id="pReport" data-t="report">Report scam</button>
+          <button class="btn text" id="pGoOn"></button>
+        </div>
+        <form class="save" id="pSave" hidden>
+          <small data-t="notSaved">Not in your contacts</small>
+          <b data-t="saveAsk">Save this contact?</b>
+          <div class="row"><input class="field" id="pSaveName" maxlength="40" autocomplete="off" aria-label="Name"><button class="btn small" type="submit" data-t="save">Save</button></div>
+        </form>
+        <button class="btn" id="pGo"><svg aria-hidden="true"><use href="#i-shield"/></svg><span data-t="paySecure">Pay securely</span></button>
       </div>
     </section>
 
-    <div class="overlay" id="checking" aria-hidden="true"><div class="pulse"><svg class="ic"><use href="#i-shield"/></svg></div></div>
+    <!-- 4. Amount -->
+    <section class="screen" id="sAmount" aria-labelledby="aName">
+      <div class="bar"><button class="ib" data-back aria-label="Back"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+        <div class="mini"><div class="av" id="aAv"></div><div><b id="aName"></b><small id="aVpa"></small></div></div></div>
+      <div class="body amt">
+        <p class="last" id="aLast" hidden></p>
+        <label class="money"><span>₹</span><input id="aAmt" type="text" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="0" aria-label="Amount"></label>
+        <p class="lock" id="aLock" data-t="amountLocked" hidden>Amount set by the QR</p>
+        <p class="qrnote" id="aQrNote" hidden></p>
+        <input class="field note" id="aNote" maxlength="60" autocomplete="off" data-t-ph="note">
+        <details class="msg"><summary data-t="msgLink">Got a message asking you to pay? Paste it</summary>
+          <textarea class="field" id="aMsg" rows="3" maxlength="1000" aria-label="Message"></textarea><small data-t="msgHint">Read on this phone only. Never uploaded.</small></details>
+        <button class="btn pay" id="aPay" disabled></button>
+      </div>
+    </section>
 
-    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="vTitle">
+    <!-- checking overlay -->
+    <div class="layer checking" id="checking" aria-live="polite"><div class="spin" aria-hidden="true"></div><p data-t="checking">Kavach is checking this payment</p></div>
+
+    <!-- warning at pay time -->
+    <div class="layer sheet" id="sheet" role="alertdialog" aria-modal="true" aria-labelledby="vTitle">
       <div class="card">
         <span class="lvl" id="vLvl"></span>
         <h2 id="vTitle"></h2>
         <ul id="vWhy"></ul>
-        <div id="vBtns"></div>
+        <div class="btns" id="vBtns"></div>
         <p class="help" id="vHelp"></p>
       </div>
     </div>
 
-    <div class="done" id="done" role="status">
-      <div>
-        <div class="tick" id="doneIcon" aria-hidden="true"></div>
-        <h2 id="doneT"></h2>
-        <p id="doneP"></p>
-        <p class="demo" data-t="demoNote"></p>
-        <button class="btn primary" id="doneHome" data-t="home"></button>
-      </div>
+    <!-- result -->
+    <div class="layer done" id="done" role="dialog" aria-modal="true" aria-labelledby="doneT">
+      <div class="tick" id="doneIcon">✓</div>
+      <h2 id="doneT"></h2>
+      <p id="doneP"></p>
+      <p class="meta" id="doneMeta"></p>
+      <p class="demo" data-t="demoNote">Demo: no real money moved.</p>
+      <button class="btn" id="doneHome" data-t="done">Done</button>
     </div>
 
-    <div class="sheet" id="settings" role="dialog" aria-modal="true" aria-labelledby="setH">
+    <!-- settings / language -->
+    <div class="layer sheet" id="settings" role="dialog" aria-modal="true" aria-labelledby="setT">
       <div class="card">
-        <h2 id="setH" data-t="settings"></h2>
-        <h3 class="sec"><svg class="ic"><use href="#i-lang"/></svg><span data-t="language"></span></h3>
+        <div class="sh"><b id="setT" data-t="language">Language</b><button class="ib" id="setClose" aria-label="Close">✕</button></div>
         <div class="langs" id="langs"></div>
-        <ul class="setlinks">
-          <li><a href="lab.html" data-t="how"></a></li>
-          <li><a href="quality.html" data-t="quality"></a></li>
-        </ul>
-        <button class="btn wide" id="bInstall" hidden>Install app</button>
-        <button class="btn wide ghost" id="setClose" data-t="back"></button>
-      </div>
-    </div>
-
-    <div class="sheet" id="demo" role="dialog" aria-modal="true" aria-labelledby="demoH">
-      <div class="card">
-        <h2 id="demoH">Presenter panel</h2>
-        <p class="sub">Play a scene as if the QR was just scanned. Phone signals a web page can't read (calls, screen sharing) are set here; the Paytm app would read them itself.</p>
-        <div class="scenes" id="scenes"></div>
-        <div class="dev">
-          <label>On a call (min) <input id="dCall" type="number" min="0" inputmode="numeric"></label>
-          <label class="chk"><input id="dShare" type="checkbox"> Screen sharing on</label>
+        <div class="links">
+          <button class="row" data-view="lab.html" data-t="how">How Kavach decides</button>
+          <button class="row" data-view="quality.html" data-t="quality">Model quality</button>
+          <a class="row" href="qr.html" target="_blank" rel="noopener" data-t="testQr">Test QR codes</a>
+          <button class="row" id="bInstall" hidden data-t="install">Install app</button>
         </div>
-        <button class="btn wide ghost" id="dReset">Reset trusted payees and reports</button>
-        <button class="btn wide" id="dClose">Close</button>
       </div>
     </div>
 
-    <div class="toast" id="toast" role="alert"></div>
+    <!-- presenter controls (hidden: tap the green card 5 times, or open with ?demo) -->
+    <div class="layer sheet" id="demo" role="dialog" aria-modal="true" aria-labelledby="demoT">
+      <div class="card">
+        <div class="sh"><b id="demoT">Presenter</b><button class="ib" id="dClose" aria-label="Close">✕</button></div>
+        <p class="small">The browser cannot see calls or screen sharing, so set them here to show those signals.</p>
+        <label class="tog">On a call for <input id="dCall" type="number" min="0" max="240" inputmode="numeric"> minutes</label>
+        <label class="tog"><input id="dShare" type="checkbox"> A screen-sharing app is on</label>
+        <button class="btn soft" id="dReset">Reset contacts and reports</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>
+  </div>
+</main>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewT" hidden>
+  <div class="vbox">
+    <div class="vh"><b id="viewT"></b><button class="ib" id="viewClose" aria-label="Close">✕</button></div>
+    <iframe id="viewFrame" title="Kavach details"></iframe>
   </div>
 </div>
+
+<input type="file" id="fileGallery" accept="image/*" hidden>
+<input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
 
 <script src="i18n.js"></script>
 <script src="kavach.js"></script>
 <script src="upi.js"></script>
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/jsQR.js" defer></script>
-<script src="app.js"></script>
+<script src="app.js" defer></script>
 </body>
 </html>
