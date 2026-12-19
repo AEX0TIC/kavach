@@ -202,6 +202,17 @@ svg{width:24px;height:24px;flex:none}
 .keys button:active{background:var(--sky)}
 .keys .ok{background:var(--blue);color:#fff}
 .keys .ok:disabled{background:#c9d3ea;color:#fff}
+.mhint{display:block;color:var(--mute);font-size:12.5px;margin:-8px 2px 0}
+#mIn{min-height:140px;resize:vertical;font-size:15px}
+.verdict{margin:0;border-radius:var(--r);padding:14px 16px;background:var(--redbg);border:1.5px solid #f3b5bc;display:grid;gap:6px}
+.verdict.ok{background:#e8f5ee;border-color:#b5dcc6}
+.verdict .vrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;color:var(--red)}
+.verdict.ok .vrow{color:var(--green)}
+.verdict .vrow svg{width:22px;height:22px;flex:none}
+.verdict .vrow b{font-size:17px;flex:1 1 150px}
+.verdict.ok .pct{background:var(--green)}
+.verdict p{margin:0;font-size:15px}
+.verdict .kept{font-size:12.5px;color:var(--mute)}
 .done{background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center}
 .tick{width:84px;height:84px;border-radius:50%;background:var(--green);color:#fff;font-size:44px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;animation:pop .35s ease-out}
 .tick.stop{background:var(--red)}.tick.wait{background:var(--amber)}

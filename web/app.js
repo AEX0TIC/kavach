@@ -27,7 +27,7 @@ let paidLog = store.get("paid", {});            // vpa -> {n, a, d}
 const device = store.get("device", {call: 0, share: false});   // set from the presenter panel
 let MODEL = null, PAYEE = null, DB = {accounts: {}, contacts: {}, qr_names: {}};
 let cur = null;           // {upi, fromQr, name, contact}
-let timer = null, pinDigits = "";
+let timer = null, pinDigits = "", pendingMsg = "";
 const t = () => T[L];
 
 // ---------- language ----------
@@ -47,7 +47,7 @@ function setLang(l) { if (!T[l]) return; L = l; store.set("lang", l); applyLang(
 // ---------- navigation (Android back button works) ----------
 // Every screen is a history entry, so the phone's back button walks back through them.
 // `depth` counts entries above home; the scan screen is replaced, never kept, once a QR is read.
-const screens = ["sHome", "sScan", "sId", "sPayee", "sAmount"];
+const screens = ["sHome", "sScan", "sId", "sMsg", "sPayee", "sAmount"];
 let depth = 0;
 const onScreen = () => screens.find((s) => $(s).classList.contains("on")) || "sHome";
 function show(id, mode = "push") {
@@ -271,13 +271,13 @@ function reasons(r, b) {
 let voices = [];
 function loadVoices() { try { voices = speechSynthesis.getVoices(); } catch (e) { voices = []; } }
 if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.addEventListener("voiceschanged", loadVoices); }
-function speak(text, lang) {
+function speak(text, lang, enText) {
   if (!("speechSynthesis" in window)) return;
   const want = LG.voice[lang] || "en-IN";
   const v = voices.find((x) => x.lang.replace("_", "-") === want) || voices.find((x) => x.lang.slice(0, 2) === want.slice(0, 2));
   // No voice for this language on the device: say it in Indian English instead.
   const useLang = v ? lang : "en";
-  const u = new SpeechSynthesisUtterance(useLang === lang ? text : fill(T.en.speakPay, {n: cur ? cur.name : ""}));
+  const u = new SpeechSynthesisUtterance(useLang === lang ? text : (enText || fill(T.en.speakPay, {n: cur ? cur.name : ""})));
   u.lang = v ? v.lang : "en-IN"; if (v) u.voice = v; u.rate = 0.95;
   try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* no speech */ }
 }
@@ -294,7 +294,8 @@ function openPayee(upi, opts) {
   const contact = contactOf(upi.vpa);
   const name = (contact && contact.saved) || (a && a.kind === "merchant" && (DB.qr_names[upi.vpa] || upi.name)) || upi.name || (a && a.bank) || upi.vpa;
   cur = {upi, fromQr: !!opts.fromQr, name, contact};
-  const {r, b} = assess(upi.amount || 0, "");
+  // A message checked or shared just before counts already on the payee screen.
+  const {r, b} = assess(upi.amount || 0, pendingMsg);
   cur.pre = {r, b};
   announce();
   // Saved contact and nothing wrong: straight to the amount.
@@ -364,7 +365,7 @@ function openAmount(replace) {
   $("aAmt").readOnly = !!upi.amount;
   $("aLock").hidden = !upi.amount;
   $("aQrNote").hidden = !upi.note; $("aQrNote").textContent = upi.note ? "“" + upi.note + "”" : "";
-  $("aNote").value = ""; $("aMsg").value = ""; $("aMsg").closest("details").open = false;
+  $("aNote").value = ""; $("aMsg").value = pendingMsg; $("aMsg").closest("details").open = !!pendingMsg;
   refreshPay();
   show("sAmount", replace ? "replace" : "push");
   if (!upi.amount) setTimeout(() => $("aAmt").focus(), 250);
@@ -385,6 +386,28 @@ function finish(title, body, kind, meta) {
   $("done").classList.add("on");
 }
 $("doneHome").addEventListener("click", goHome);
+
+// ---------- check a message (pasted, or shared from the SMS app) ----------
+$("bMsg").addEventListener("click", () => { $("mIn").value = pendingMsg; $("mRes").hidden = true; show("sMsg"); setTimeout(() => $("mIn").focus(), 200); });
+$("msgForm").addEventListener("submit", (e) => { e.preventDefault(); checkMessage(); });
+function checkMessage() {
+  const text = $("mIn").value.trim(), x = t();
+  if (!text || !MODEL) return;
+  const m = Kavach.analyzeMessage(MODEL, text);
+  const scam = !!m && m.pScam >= 0.5;
+  pendingMsg = text;
+  $("mRes").className = "verdict" + (scam ? "" : " ok");
+  $("mIcon").innerHTML = `<use href="#${scam ? "i-warn" : "i-tick"}"/>`;
+  $("mResT").textContent = scam ? x.msgScam : x.msgOk;
+  $("mResP").textContent = Math.max(1, Math.min(99, Math.round((m ? m.pScam : 0) * 100))) + "%";
+  $("mResP").hidden = !scam;
+  $("mType").textContent = scam ? x.type[m.type] : "";
+  $("mType").hidden = !scam;
+  $("mResP2").textContent = scam ? x.msgScamP : x.msgOkP;
+  $("mRes").hidden = false;
+  if (scam && navigator.vibrate) navigator.vibrate([80, 60, 80]);
+  speak(scam ? x.msgScam + ". " + x.type[m.type] : x.msgOk, L, scam ? T.en.msgScam + ". " + T.en.type[m.type] : T.en.msgOk);
+}
 // ---------- UPI PIN ----------
 // Demo only: any 4 digits go through. The digits live in this variable until
 // submit and are then dropped; they are never stored, logged or sent anywhere.
@@ -428,6 +451,7 @@ document.addEventListener("keydown", (e) => {
 });
 function completePayment() {
   const amt = amountNow(), x = t();
+  pendingMsg = "";
   paidLog[cur.upi.vpa] = {n: ((paidLog[cur.upi.vpa] || {}).n || 0) + 1, a: amt, d: new Date().toISOString()};
   store.set("paid", paidLog);
   const ref = String(Date.now()).slice(-6) + String(Math.floor(1e5 + Math.random() * 9e5));
@@ -535,6 +559,7 @@ Promise.all([
   const shared = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join(" ");
   const upiInText = (shared.match(/upi:\/\/\S+/i) || [])[0];
   if (upiInText) handleQr(upiInText, true);
+  else if (shared.trim()) { $("mIn").value = shared.trim().slice(0, 2000); show("sMsg"); checkMessage(); }
   if (q.has("demo")) openDemo();
 }).catch(() => toast("Could not load the model. Check your connection and reload.", true));
 window.__kavachApp = {handleQr, openPayee, state: () => ({cur, device, L})};
