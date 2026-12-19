@@ -61,18 +61,26 @@ function show(id, mode = "push") {
   else if (mode !== "none") history.replaceState({s: id, d: depth}, "");
   window.scrollTo(0, 0);
 }
-function back() { if (depth > 0) history.back(); else show("sHome", "replace"); }
+// Stops anything Kavach is saying. Called whenever the user closes, cancels or goes back,
+// so a spoken warning never keeps talking over the next screen.
+function hush() { try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) { /* no speech */ } }
+function back() { hush(); if (depth > 0) history.back(); else show("sHome", "replace"); }
 function closeLayers() {
+  hush();
   ["sheet", "settings", "demo", "done", "checking", "pin", "paying", "scamHelp"].forEach((id) => $(id).classList.remove("on"));
   pinDigits = "";
   clearInterval(timer);
 }
 function goHome() {
+  hush();
   closeLayers(); cur = null;
   if (depth > 0) history.go(-depth); else show("sHome", "replace");
 }
 const openLayer = () => ["sheet", "settings", "demo", "pin"].find((id) => $(id).classList.contains("on"));
+document.addEventListener("visibilitychange", () => { if (document.hidden) hush(); });
+window.addEventListener("pagehide", hush);
 window.addEventListener("popstate", (e) => {
+  hush();
   if (!$("viewer").hidden) { closeViewer(); return; }
   const st = e.state || {s: "sHome", d: 0};
   if ($("scamHelp").classList.contains("on")) { $("scamHelp").classList.remove("on"); history.pushState({s: onScreen(), d: depth}, ""); return; }
@@ -121,7 +129,7 @@ $("bGallery").addEventListener("click", () => $("fileGallery").click());
 $("bId").addEventListener("click", () => { $("idIn").value = ""; $("idErr").hidden = true; show("sId"); setTimeout(() => $("idIn").focus(), 200); });
 $("bSettings").addEventListener("click", () => $("settings").classList.add("on"));
 $("bLang").addEventListener("click", () => $("settings").classList.add("on"));
-$("setClose").addEventListener("click", () => $("settings").classList.remove("on"));
+$("setClose").addEventListener("click", () => { hush(); $("settings").classList.remove("on"); });
 $("langs").addEventListener("click", (e) => { const b = e.target.closest("[data-l]"); if (b) setLang(b.dataset.l); });
 
 // ---------- reading a QR from the camera or an image ----------
@@ -382,6 +390,7 @@ $("aAmt").addEventListener("input", (e) => {
 });
 
 function finish(title, body, kind, meta) {
+  hush();
   $("sheet").classList.remove("on"); clearInterval(timer);
   $("doneT").textContent = title; $("doneP").textContent = body; $("doneMeta").textContent = meta || "";
   $("doneMeta").hidden = !meta;
@@ -439,7 +448,7 @@ $("hsList").addEventListener("click", (e) => {
   if (rep) openScamHelp(payHist[+rep.dataset.i]);
   else if (li && $("hsList").classList.contains("pick")) openScamHelp(payHist[+li.dataset.i]);
 });
-$("hClose").addEventListener("click", () => $("scamHelp").classList.remove("on"));
+$("hClose").addEventListener("click", () => { hush(); $("scamHelp").classList.remove("on"); });
 $("hCopy").addEventListener("click", async () => {
   const text = $("hText").value;
   try { await navigator.clipboard.writeText(text); }
@@ -499,7 +508,7 @@ function submitPin() {
   setTimeout(() => { $("paying").classList.remove("on"); completePayment(); }, 1100);
 }
 $("pinKeys").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (b) pinKey(b.dataset.k); });
-$("pinClose").addEventListener("click", () => { pinDigits = ""; $("pin").classList.remove("on"); });
+$("pinClose").addEventListener("click", () => { hush(); pinDigits = ""; $("pin").classList.remove("on"); });
 document.addEventListener("keydown", (e) => {
   if (!$("pin").classList.contains("on")) return;
   if (/^\d$/.test(e.key)) pinKey(e.key);
@@ -572,7 +581,7 @@ function openViewer(src, title) {
   $("viewT").textContent = title; $("viewFrame").src = src + "?embed=1&lang=" + encodeURIComponent(L);
   $("viewer").hidden = false; history.pushState({s: onScreen(), d: depth, v: 1}, "");
 }
-function closeViewer() { $("viewer").hidden = true; $("viewFrame").src = "about:blank"; }
+function closeViewer() { hush(); try { $("viewFrame").contentWindow.speechSynthesis.cancel(); } catch (e) { /* not loaded */ } $("viewer").hidden = true; $("viewFrame").src = "about:blank"; }
 document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => openViewer(b.dataset.view, b.textContent)));
 $("viewClose").addEventListener("click", () => history.back());
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("viewer").hidden) history.back(); });

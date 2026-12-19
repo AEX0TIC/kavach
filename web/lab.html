@@ -361,7 +361,7 @@ function pay() {
   }, 700);
 }
 
-function finish(h, p) { $("sheet").classList.remove("on"); clearInterval(timer); $("doneT").textContent = h; $("doneP").textContent = p; $("done").classList.add("on"); update(); }
+function finish(h, p) { try { speechSynthesis.cancel(); } catch (e) {} $("sheet").classList.remove("on"); clearInterval(timer); $("doneT").textContent = h; $("doneP").textContent = p; $("done").classList.add("on"); update(); }
 
 $("chips").innerHTML = SCN.map((s, i) => `<button aria-pressed="false" data-i="${i}">${esc(s.k)}</button>`).join("");
 $("chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) load(+b.dataset.i); });
@@ -372,6 +372,9 @@ $("trustList").addEventListener("click", (e) => {
   delete trusted[b.dataset.v]; store.set("trusted", trusted); closeAll(); update();
 });
 $("again").addEventListener("click", closeAll);
+// Stop talking when the page is closed or hidden (also when the app closes this page inside its viewer).
+window.addEventListener("pagehide", () => { try { speechSynthesis.cancel(); } catch (e) {} });
+document.addEventListener("visibilitychange", () => { if (document.hidden) try { speechSynthesis.cancel(); } catch (e) {} });
 
 load(0);
 fetch("model.json").then((r) => r.json()).then((m) => {
