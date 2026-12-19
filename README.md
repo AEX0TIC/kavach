@@ -268,12 +268,13 @@ For the payee model the answer is different: account features interact (many pay
 1. **Pay anyone:** *Scan with camera* (phones), *Upload QR* (a photo or screenshot, or drag a QR image onto it on a laptop), or *Enter UPI ID*. Saved contacts are listed below.
 2. **Payee screen:** avatar, name, UPI ID, "On UPI since", the **bank-verified name** with a tick, and *Shop* for merchants. If the account or the QR looks wrong, a warning with the reasons and **Exit** first. If the payee is not a contact and nothing is wrong, an offer to **save the contact**. Saved contacts skip this screen.
 3. **Amount screen:** amount (fixed if the QR sets it), last payment to this person, a note, and an optional box to paste the SMS or WhatsApp that came with the payment. **Pay securely** runs the full check and shows Safe / Check first / Stop.
+4. **UPI PIN:** once the user goes ahead, a PIN screen with its own keypad asks for a 4-digit UPI PIN, as a real UPI app does after its checks. In the demo any 4 digits work; the PIN is never saved or sent. Then the receipt.
 
 A non-payment QR shows *Invalid QR* and goes no further. The first scan of any person or shop speaks their name. The language button switches all 12 languages, including the spoken voice where the phone has one.
 
 Phone signals a web page cannot read (a live call, a screen-sharing app) are set from a hidden **presenter panel**: tap the green "Kavach is on" card five times, or open `/?demo`.
 
-No money ever moves: every payment ends on a demo receipt with a made-up reference number.
+No money ever moves: every payment ends on a demo receipt with a made-up reference number. Kavach's check runs *before* the PIN, because once the PIN is entered the money is gone.
 
 `web/qr.html` is a sheet of test QR codes from the demo directory (five scams including a swapped shop sticker, three safe, one invalid), each with a download link for laptop testing. `web/lab.html` shows the same engine with every signal and weight visible.
 
