@@ -24,6 +24,7 @@
   <symbol id="i-globe" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0 0c2.5-2.4 3.8-5.4 3.8-9S14.5 5.4 12 3m0 18c-2.5-2.4-3.8-5.4-3.8-9S9.5 5.4 12 3M3.5 9h17M3.5 15h17"/></symbol>
   <symbol id="i-tick" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 2.7 2 3.3-.3 1 3.2 2.9 1.6-1 3.2 1 3.2-2.9 1.6-1 3.2-3.3-.3L12 23l-2.7-2-3.3.3-1-3.2-2.9-1.6 1-3.2-1-3.2L5 6.5l1-3.2 3.3.3L12 1Zm-1.3 14.6 6-6-1.4-1.4-4.6 4.6-2-2-1.4 1.4 3.4 3.4Z"/></symbol>
   <symbol id="i-msg" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5h16v11H9l-5 4V5Z"/><path stroke="currentColor" stroke-width="2" d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4M12 7.5V12l3 2"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 1 21h22L12 2Zm1 16h-2v-2h2v2Zm0-4h-2v-5h2v5Z"/></symbol>
   <symbol id="i-store" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 9h16l-1.5-5h-13L4 9Zm0 0v11h16V9M9 20v-6h6v6M4 9c0 1.7 1.3 3 3 3s2.7-1.3 2.7-3c0 1.7 1.3 3 3 3S15 10.7 15 9c0 1.7 1.3 3 3 3s2-1.3 2-3"/></symbol>
 </svg>
@@ -67,6 +68,7 @@
           <button class="act main m-only" id="bCam"><svg aria-hidden="true"><use href="#i-cam"/></svg><span data-t="scanCam">Scan with camera</span></button>
           <button class="act upl" id="bUpload"><svg aria-hidden="true"><use href="#i-up"/></svg><span><b data-t="upload">Upload QR</b><small data-t="uploadSub">Photo or screenshot of a UPI QR</small><small class="d-only" data-t="dropHere">or drop a QR image here</small></span></button>
           <button class="act" id="bId"><svg aria-hidden="true"><use href="#i-at"/></svg><span><b data-t="enterId">Enter UPI ID</b></span></button>
+          <button class="act" id="bHist"><svg aria-hidden="true"><use href="#i-hist"/></svg><span><b data-t="history">Payment history</b><small data-t="histSub">See past payments. Report a scam.</small></span></button>
           <button class="act" id="bMsg"><svg aria-hidden="true"><use href="#i-msg"/></svg><span><b data-t="checkMsg">Check a message</b><small data-t="checkMsgSub">Paste or share an SMS or WhatsApp</small></span></button>
         </div>
         <h3 class="h3" data-t="people">People</h3>
@@ -106,6 +108,17 @@
         </div>
         <button class="btn" type="submit" id="mGo" data-t="checkBtn">Check message</button>
       </form>
+    </section>
+
+    <!-- Payment history: kept on this phone, with "I've been scammed" always on top -->
+    <section class="screen" id="sHist" aria-labelledby="hsT">
+      <div class="bar"><button class="ib" data-back aria-label="Back"><svg aria-hidden="true"><use href="#i-back"/></svg></button><b id="hsT" data-t="history">Payment history</b></div>
+      <div class="body">
+        <button class="btn danger" id="hsScam" type="button"><svg aria-hidden="true"><use href="#i-warn"/></svg><span data-t="scammed">I've been scammed</span></button>
+        <p class="pickhint" id="hsHint" hidden data-t="histPick">Tap the payment where you were scammed.</p>
+        <ul class="hist" id="hsList"></ul>
+        <p class="empty" id="hsEmpty" data-t="histEmpty">No payments yet.</p>
+      </div>
     </section>
 
     <!-- 3. Payee check -->
@@ -184,7 +197,7 @@
           <a class="b cancel" href="tel:1930" id="hCall" data-t="call1930">Call 1930</a>
           <a class="b soft" href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer" data-t="reportOnline">Report at cybercrime.gov.in</a>
         </div>
-        <label class="hl" for="hText" data-t="complaint">Details for your complaint</label>
+        <label class="hl" for="hText" id="hLabel" data-t="complaint">Details for your complaint</label>
         <textarea class="field" id="hText" rows="6" readonly></textarea>
         <div class="btns">
           <button class="b go" id="hCopy" type="button" data-t="copyDetails">Copy details</button>

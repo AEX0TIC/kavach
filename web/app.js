@@ -27,7 +27,8 @@ let paidLog = store.get("paid", {});            // vpa -> {n, a, d}
 const device = store.get("device", {call: 0, share: false});   // set from the presenter panel
 let MODEL = null, PAYEE = null, DB = {accounts: {}, contacts: {}, qr_names: {}};
 let cur = null;           // {upi, fromQr, name, contact}
-let timer = null, pinDigits = "", pendingMsg = "", lastPay = null;
+let timer = null, pinDigits = "", pendingMsg = "";
+let payHist = store.get("history", []);         // newest first: {ref, name, vpa, amt, at, warned, reported}
 const t = () => T[L];
 
 // ---------- language ----------
@@ -39,6 +40,7 @@ function applyLang() {
   $("langCode").textContent = L === "hinglish" ? "HI-EN" : L.toUpperCase();
   $("langs").innerHTML = Object.entries(LG.names).map(([k, v]) => `<button lang="${LG.tag(k)}" data-l="${k}" aria-pressed="${k === L}">${esc(v)}</button>`).join("");
   renderPeople();
+  if ($("sHist").classList.contains("on")) renderHist();
   if ($("sAmount").classList.contains("on")) refreshPay();
   if ($("sPayee").classList.contains("on") && cur) renderPayee();
 }
@@ -47,7 +49,7 @@ function setLang(l) { if (!T[l]) return; L = l; store.set("lang", l); applyLang(
 // ---------- navigation (Android back button works) ----------
 // Every screen is a history entry, so the phone's back button walks back through them.
 // `depth` counts entries above home; the scan screen is replaced, never kept, once a QR is read.
-const screens = ["sHome", "sScan", "sId", "sMsg", "sPayee", "sAmount"];
+const screens = ["sHome", "sScan", "sId", "sMsg", "sHist", "sPayee", "sAmount"];
 let depth = 0;
 const onScreen = () => screens.find((s) => $(s).classList.contains("on")) || "sHome";
 function show(id, mode = "push") {
@@ -390,13 +392,52 @@ function finish(title, body, kind, meta) {
 $("doneHome").addEventListener("click", goHome);
 
 // ---------- after a scam: 1930 and a ready complaint ----------
-$("doneScam").addEventListener("click", () => {
-  if (!lastPay) return;
-  const p = lastPay;
-  $("hText").value = ["UPI fraud complaint", "Paid to: " + p.name, "UPI ID: " + p.vpa, "Amount: Rs " + inr(p.amt),
-    "Date and time: " + p.when, "UPI reference no.: " + p.ref, "Paid from: Kavach Demo Bank, account ending 4821"].join("\n");
-  myReports[p.vpa] = (myReports[p.vpa] || 0) + 1; store.set("reports", myReports);   // also flags the account for others
+const dateLocale = () => LG.tag(L) === "hi-Latn" ? "en-IN" : LG.tag(L) + "-IN";
+// Opens the help sheet for one payment (or with no payment chosen: 1930 and the website still work).
+function openScamHelp(p) {
+  const x = t();
+  $("hLabel").hidden = $("hText").hidden = $("hCopy").hidden = !p;
+  if (p) {
+    const when = new Date(p.at).toLocaleString("en-IN", {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"});
+    $("hText").value = ["UPI fraud complaint", "Paid to: " + p.name, "UPI ID: " + p.vpa, "Amount: Rs " + inr(p.amt),
+      "Date and time: " + when, "UPI reference no.: " + p.ref, "Paid from: Kavach Demo Bank, account ending 4821"].join("\n");
+    if (!p.reported) {
+      p.reported = true; store.set("history", payHist);
+      myReports[p.vpa] = (myReports[p.vpa] || 0) + 1; store.set("reports", myReports);   // also flags the account
+    }
+  }
+  $("hsList").classList.remove("pick"); $("hsHint").hidden = true;
+  if ($("sHist").classList.contains("on")) renderHist();
   $("scamHelp").classList.add("on");
+  speak(x.helpP, L, T.en.helpP);
+}
+$("doneScam").addEventListener("click", () => openScamHelp(payHist[0]));
+
+// ---------- payment history ----------
+function renderHist() {
+  const x = t();
+  $("hsEmpty").hidden = payHist.length > 0;
+  $("hsList").innerHTML = payHist.map((p, i) => {
+    const when = new Date(p.at).toLocaleString(dateLocale(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+    const tags = (p.warned ? `<span class="htag">${esc(x.warnedTag)}</span>` : "") + (p.reported ? `<span class="htag rep">${esc(x.reported)}</span>` : "");
+    return `<li data-i="${i}"><div class="hrow"><span class="av">${esc(initials(p.name))}</span><span class="hm"><b>${esc(p.name)}</b><small>${esc(p.vpa)}</small><small>${esc(when)} · ${esc(fill(x.refNo, {r: p.ref}))}</small></span><b class="ha">₹${esc(inr(p.amt))}</b></div>`
+      + (tags ? `<div class="htags">${tags}</div>` : "")
+      + `<button class="hrep" type="button" data-i="${i}">${esc(x.scammed)}</button></li>`;
+  }).join("");
+}
+$("bHist").addEventListener("click", () => { $("hsList").classList.remove("pick"); $("hsHint").hidden = true; renderHist(); show("sHist"); });
+$("hsScam").addEventListener("click", () => {
+  if (payHist.length === 0) { openScamHelp(null); return; }
+  if (payHist.length === 1) { openScamHelp(payHist[0]); return; }
+  // Several payments: ask which one, then open the help for it.
+  $("hsList").classList.add("pick"); $("hsHint").hidden = false;
+  speak(t().histPick, L, T.en.histPick);
+  $("hsHint").scrollIntoView({block: "start", behavior: "smooth"});
+});
+$("hsList").addEventListener("click", (e) => {
+  const rep = e.target.closest(".hrep"), li = e.target.closest("li");
+  if (rep) openScamHelp(payHist[+rep.dataset.i]);
+  else if (li && $("hsList").classList.contains("pick")) openScamHelp(payHist[+li.dataset.i]);
 });
 $("hClose").addEventListener("click", () => $("scamHelp").classList.remove("on"));
 $("hCopy").addEventListener("click", async () => {
@@ -476,8 +517,9 @@ function completePayment() {
   const ref = String(Date.now()).slice(-6) + String(Math.floor(1e5 + Math.random() * 9e5));
   const when = new Date().toLocaleString("en-IN", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
   finish(x.donePaid, fill(x.paidTo, {a: inr(amt), n: cur.name}), "", when + " · " + fill(x.refNo, {r: ref}));
-  lastPay = {name: cur.name, vpa: cur.upi.vpa, amt, ref,
-    when: new Date().toLocaleString("en-IN", {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"})};
+  payHist.unshift({ref, name: cur.name, vpa: cur.upi.vpa, amt, at: new Date().toISOString(),
+    warned: cur.payLevel && cur.payLevel !== "safe" ? cur.payLevel : "", reported: false});
+  payHist = payHist.slice(0, 50); store.set("history", payHist);
   $("doneScam").hidden = false;
 }
 
@@ -486,6 +528,7 @@ $("aPay").addEventListener("click", () => {
   if (!MODEL || amountNow() <= 0) return;
   const msg = [$("aNote").value, $("aMsg").value].filter((s) => s.trim()).join("\n");
   const {b, r} = assess(amountNow(), msg), x = t(), amt = inr(amountNow()), name = cur.name;
+  cur.payLevel = r.level;
   $("checking").classList.add("on");
   setTimeout(() => {
     $("checking").classList.remove("on");
@@ -539,8 +582,8 @@ function openDemo() { $("dCall").value = device.call || 0; $("dShare").checked =
 $("dCall").addEventListener("input", () => { device.call = Math.max(0, Math.min(240, +$("dCall").value || 0)); store.set("device", device); });
 $("dShare").addEventListener("change", () => { device.share = $("dShare").checked; store.set("device", device); });
 $("dReset").addEventListener("click", () => {
-  myContacts = {}; trusted = {}; myReports = {}; seen = {}; paidLog = {};
-  ["contacts", "trusted", "reports", "seen", "paid"].forEach((k) => store.set(k, {}));
+  myContacts = {}; trusted = {}; myReports = {}; seen = {}; paidLog = {}; payHist = [];
+  ["contacts", "trusted", "reports", "seen", "paid"].forEach((k) => store.set(k, {})); store.set("history", []);
   renderPeople(); toast("Reset");
 });
 $("dClose").addEventListener("click", () => $("demo").classList.remove("on"));
