@@ -46,6 +46,7 @@ input[type=text],input[type=number],textarea,select{width:100%;padding:10px;bord
 textarea{min-height:96px;resize:vertical}
 .tog{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;color:var(--ink)}
 .tog input{width:20px;height:20px;accent-color:var(--cob)}
+.langrow{display:flex;align-items:center;gap:10px;margin:2px 0 10px}.langrow label{margin:0;flex:none}.langrow select{flex:1;min-width:0}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 .trust{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
@@ -57,6 +58,7 @@ textarea{min-height:96px;resize:vertical}
 <main>
 <section class="panel" aria-labelledby="scnH">
   <h2 id="scnH">1 · Pick a situation</h2>
+  <div class="langrow"><label for="lang">Warning language</label><select id="lang"></select></div>
   <div class="chips" id="chips"></div>
   <label for="payee">Payee name shown</label><input id="payee" type="text">
   <div class="row2">
@@ -75,8 +77,7 @@ textarea{min-height:96px;resize:vertical}
   <label class="tog"><input type="checkbox" id="collect"> Collect request (payee is asking for money)</label>
   <label class="tog"><input type="checkbox" id="mismatch"> Claims to be a business or office, UPI ID is a personal number</label>
   <label class="tog"><input type="checkbox" id="share"> Screen-sharing app running</label>
-  <div class="row2"><div><label for="call">On a live call (minutes)</label><input id="call" type="number" min="0"></div>
-  <div><label for="lang">Warning language</label><select id="lang"></select></div></div>
+  <div class="row2"><div><label for="call">On a live call (minutes)</label><input id="call" type="number" min="0"></div></div>
   <p class="note">Scenarios are made-up examples based on publicly reported scam patterns.</p>
   <h3 style="font-size:15px;margin:16px 0 4px">Trusted payees</h3>
   <p class="note" style="margin-top:0">Added when the user taps "This is safe" on a "Check first" warning. Trust lowers the score but never switches checks off.</p>
@@ -228,6 +229,7 @@ const SIG_NAME = {payee:"Mule-account model", qrName:"QR name vs bank name", fak
 
 const T = window.KavachText, LANGS = window.KavachLangs;
 $("lang").innerHTML = Object.entries(LANGS.names).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("");
+$("lang").value = "en";   // always start in English
 const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const inr = (n) => Number(n).toLocaleString("en-IN");
 
@@ -267,7 +269,7 @@ function load(i) {
   $("payee").value = s.payee; $("vpa").value = s.vpa; $("amt").value = s.amount; $("msg").value = s.msg;
   $("past").value = s.past; $("age").value = s.age; $("rep").value = s.rep; $("usual").value = s.usual;
   $("collect").checked = s.collect; $("mismatch").checked = s.mismatch; $("share").checked = s.share;
-  $("call").value = s.call; $("lang").value = s.lang;
+  $("call").value = s.call;   // the warning language stays what the user picked (English by default)
   document.querySelectorAll("#chips button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
   closeAll(); update();
 }
