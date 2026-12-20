@@ -5,6 +5,7 @@
 (function (root) {
   "use strict";
 
+  const AGE_CAP = 3000;                 // oldest account age (days) the payee model has seen
   const VPA_RE = /^[a-z0-9][a-z0-9.\-_]{1,255}@[a-z][a-z0-9]{1,63}$/i;
 
   /** Returns the parsed payment, or null if this is not a valid UPI payment QR. */
@@ -103,6 +104,9 @@
     if (a && a.f && ctx.payeeModel && root.Kavach) {
       const f = a.f.slice();
       f[12] += extra;                                   // reports added from this phone
+      // The payee model was trained on accounts up to about 3,000 days old; older ones fall
+      // off the edge of its trees (an 11-year-old utility scored 0.22), so age is capped there.
+      f[0] = Math.min(f[0], AGE_CAP);
       payeeMule = root.Kavach.payeeRisk(ctx.payeeModel, f);
       payeeFacts = { days: a.age, payers: f[3], states: f[4], hold: Math.round(Math.pow(10, f[9]) - 1), reports: f[12] };
     }
