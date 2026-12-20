@@ -458,7 +458,21 @@ python serve.py
 
 The other pages: `/qr.html` (test QR codes), `/lab.html` (how Kavach decides), `/quality.html` (model quality).
 
-Hosted copy: **https://aex0tic.github.io/kavach/**. `.github/workflows/pages.yml` runs the engine tests and publishes `web/` to GitHub Pages on every push to `main` (repo *Settings → Pages → Source: GitHub Actions*). Any other static host works too, with `web` as the publish folder.
+### Host it anywhere
+
+It is a static site with no build step: every host just serves the `web/` folder. The repo already has the config for each one, so connecting the GitHub repo is enough. All of them give an `https://` link, so the camera scanner works on phones.
+
+| Host | What to do | Config in the repo |
+|---|---|---|
+| **Netlify** | *Add new site → Import from GitHub →* pick `kavach` → Deploy | `netlify.toml` (publish `web`), headers in `web/_headers` |
+| **Vercel** | *Add New → Project →* import `kavach` → Deploy | `vercel.json` (output `web`, headers) |
+| **Cloudflare Pages** | *Workers & Pages → Pages → Connect to Git →* `kavach`; build command empty, output directory `web` | headers in `web/_headers` |
+| **Render** | *New → Blueprint →* `kavach` | `render.yaml` (static site from `web`) |
+| **Firebase Hosting** | `firebase deploy --only hosting` | `firebase.json` (public `web`) |
+| **GitHub Pages** | *Settings → Pages → Source: GitHub Actions* | `.github/workflows/pages.yml` (tests, then deploys `web`) |
+| **Any other host** | Upload the `web/` folder, or the whole repo | the root `index.html` forwards to `web/` |
+
+Live copy: **https://aex0tic.github.io/kavach/**. The end-to-end suite passes against it (`node tests/e2e.js https://aex0tic.github.io/kavach/`), and run the same command against any new host's link to check it.
 
 Retrain the model:
 
