@@ -200,6 +200,10 @@ svg{width:24px;height:24px;flex:none}
 .dots{display:flex;justify-content:center;gap:18px}
 .dots i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--blue);transition:background .1s}
 .dots i.f{background:var(--blue)}
+.amandate{width:100%;margin:4px 0 0;padding:12px 14px;border-radius:14px;background:var(--sky);text-align:left;line-height:1.4}
+.amandate b{display:block;color:var(--blue);font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.amandate p{margin:4px 0 0;font-size:16px;font-weight:650}
+.amandate small{display:block;margin-top:6px;color:var(--mute);font-size:13px}
 .alimit{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--ambbg);color:var(--amber);font-weight:600;font-size:14px;line-height:1.4}
 .dots.shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}

@@ -226,7 +226,8 @@ app.addEventListener("dragover", (e) => { e.preventDefault(); app.classList.add(
 app.addEventListener("dragleave", (e) => { if (!app.contains(e.relatedTarget)) app.classList.remove("drag"); });
 app.addEventListener("drop", (e) => { e.preventDefault(); app.classList.remove("drag"); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) readImage(f); });
 
-function handleQr(text, fromQr) {
+// requested: the QR or link reached the user from someone else (shared into the app), so they did not start it.
+function handleQr(text, fromQr, requested) {
   const upi = U.parseUpi(text);
   if (!upi) {
     toast(t().invalidQr, true);
@@ -234,7 +235,7 @@ function handleQr(text, fromQr) {
     if ($("sScan").classList.contains("on")) setTimeout(startCamera, 1500);
     return;
   }
-  openPayee(upi, {fromQr: !!fromQr});
+  openPayee(upi, {fromQr: !!fromQr, requested: !!requested});
 }
 
 // ---------- UPI ID ----------
@@ -254,6 +255,7 @@ function assess(amount, message) {
   const b = U.buildTx(cur.upi, {
     db: DB, payeeModel: PAYEE, trusted: {...myContacts, ...trusted}, message: message || "", amount, usualAmount: USUAL_AMOUNT,
     callMinutes: +device.call || 0, screenShare: !!device.share, fromQr: cur.fromQr, extraReports: extra,
+    mandateRequested: !!cur.requested,
   });
   if (cur.contact && cur.contact.paid) b.tx.pastPaymentsToPayee = Math.max(b.tx.pastPaymentsToPayee, cur.contact.paid);
   if (paidLog[cur.upi.vpa]) b.tx.pastPaymentsToPayee += paidLog[cur.upi.vpa].n;
@@ -261,7 +263,9 @@ function assess(amount, message) {
 }
 function reasons(r, b, lang) {
   const out = [], x = T[lang || L];
-  const parts = [...r.parts].sort((p, q) => q.value - p.value);
+  // On an AutoPay request the AutoPay reasons come first: they say plainly what approving it does.
+  const ap = (p) => p.key.startsWith("mandate") ? 1 : 0;
+  const parts = [...r.parts].sort((p, q) => ap(q) - ap(p) || q.value - p.value);
   for (const p of parts) {
     if (p.value <= 0.3) continue;
     if (p.key === "message") { if (r.msg && r.msg.pScam > 0.5) out.push(x.type[r.msg.type]); continue; }
@@ -274,7 +278,8 @@ function reasons(r, b, lang) {
       continue;
     }
     const s = x.sig[p.key]; if (!s) continue;
-    out.push(fill(s, {days: d.days, n: d.n, x: Math.round(r.ratio), m: d.m, h: d.h, qr: d.qr, bank: d.bank, claim: b.claim || cur.upi.name}));
+    out.push(fill(s, {days: d.days, n: d.n, x: Math.round(r.ratio), m: d.m, h: d.h, qr: d.qr, bank: d.bank, claim: b.claim || cur.upi.name,
+      t: d.t != null ? inr(d.t) : "", a: d.a != null ? inr(d.a) : ""}));
   }
   return [...new Set(out)].slice(0, 4);
 }
@@ -325,7 +330,7 @@ function openPayee(upi, opts) {
   // never a nickname or the name typed into a QR. Shops show their registered merchant name.
   const name = (a && (a.kind === "merchant" ? (DB.qr_names[upi.vpa] || a.bank) : a.bank)) || upi.name || (contact && contact.saved) || upi.vpa;
   const nick = contact && contact.saved && contact.saved !== name ? contact.saved : "";
-  cur = {upi, fromQr: !!opts.fromQr, name, nick, contact};
+  cur = {upi, fromQr: !!opts.fromQr, requested: !!opts.requested, name, nick, contact};
   // A message checked or shared just before counts already on the payee screen.
   const {r, b} = assess(upi.amount || 0, pendingMsg);
   cur.pre = {r, b};
@@ -400,7 +405,16 @@ function openAmount(replace) {
   if (last) $("aLast").textContent = fill(x.lastPaid, {a: inr(last.amount || last.a), d: new Date(last.date || last.d).toLocaleDateString(LG.tag(L) === "hi-Latn" ? "en-IN" : LG.tag(L) + "-IN", {day: "numeric", month: "short"})});
   $("aAmt").value = upi.amount ? String(upi.amount) : "";
   $("aAmt").readOnly = !!upi.amount;
-  $("aLock").hidden = !upi.amount;
+  const m = upi.mandate;
+  $("aLock").hidden = !upi.amount || !!m;
+  // AutoPay: the amount is the most it may take each time. Nothing is debited when it is approved.
+  $("aMandate").hidden = !m;
+  if (m) {
+    $("apMax").textContent = fill(x.apMax, {a: inr(m.max), f: x.freq[m.recur] || ""});
+    $("apUntil").hidden = !m.end;
+    if (m.end) $("apUntil").textContent = fill(x.apUntil, {d: new Date(m.end).toLocaleDateString(dateLocale(), {day: "numeric", month: "short", year: "numeric"})});
+    $("apInfo").textContent = fill(x.apInfo, {p: inr(U.buildTx(upi, {db: DB}).tx.mandate.pinFree)});
+  }
   $("aQrNote").hidden = !upi.note; $("aQrNote").textContent = upi.note ? "“" + upi.note + "”" : "";
   $("aNote").value = ""; $("aMsg").value = pendingMsg; $("aMsg").closest("details").open = !!pendingMsg;
   refreshPay();
@@ -412,7 +426,7 @@ const amountNow = () => { const n = Number(String($("aAmt").value).replace(/[^\d
 const overLimit = () => cur && amountNow() > 0 ? U.checkLimits(amountNow(), cur.upi, DB.accounts[cur.upi.vpa], payHist, DB.accounts) : null;
 function refreshPay() {
   const x = t(), lim = overLimit();
-  $("aPay").textContent = fill(x.payNow, {a: inr(amountNow())});
+  $("aPay").textContent = cur && cur.upi.mandate ? x.apApprove : fill(x.payNow, {a: inr(amountNow())});
   $("aPay").disabled = amountNow() <= 0 || !!lim;
   $("aLimit").hidden = !lim;
   if (lim) $("aLimit").textContent = lim.code === "count" ? fill(x.limitCount, {n: lim.max})
@@ -541,7 +555,7 @@ function checkMessage() {
 function paid() {
   const x = t();
   $("sheet").classList.remove("on"); clearInterval(timer);
-  $("pinTo").textContent = fill(x.speakPay, {n: cur.name});
+  $("pinTo").textContent = cur.upi.mandate ? x.apHead + ": " + cur.name : fill(x.speakPay, {n: cur.name});
   $("pinAmt").textContent = "₹" + inr(amountNow());
   pinDigits = ""; drawPin();
   $("pin").classList.add("on");
@@ -582,6 +596,11 @@ document.addEventListener("keydown", (e) => {
 function completePayment() {
   const amt = amountNow(), x = t();
   pendingMsg = "";
+  if (cur.upi.mandate) {   // a mandate moves no money now: no payment in history, nothing to report yet
+    const m = cur.upi.mandate, when = new Date().toLocaleString("en-IN", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+    finish(x.apDone, fill(x.apDoneP, {n: cur.name, a: inr(m.max), f: x.freq[m.recur] || ""}), "", when);
+    return;
+  }
   paidLog[cur.upi.vpa] = {n: ((paidLog[cur.upi.vpa] || {}).n || 0) + 1, a: amt, d: new Date().toISOString()};
   store.set("paid", paidLog);
   const ref = String(Date.now()).slice(-6) + String(Math.floor(1e5 + Math.random() * 9e5));
@@ -696,7 +715,7 @@ Promise.all([
   // A UPI link shared into the installed app (Android share sheet) or a ?text= link.
   const shared = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join(" ");
   const upiInText = (shared.match(/upi:\/\/\S+/i) || [])[0];
-  if (upiInText) handleQr(upiInText, true);
+  if (upiInText) handleQr(upiInText, true, true);
   else if (shared.trim()) { $("mIn").value = shared.trim().slice(0, 2000); show("sMsg"); checkMessage(); }
   if (q.has("demo")) openDemo();
 }).catch(() => toast("Could not load the model. Check your connection and reload.", true));
