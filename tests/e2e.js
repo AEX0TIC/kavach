@@ -211,6 +211,34 @@ function serve() {
     check(clean && translated && /30/.test(v.wait), `${l}: Stop shown, reasons filled, translated, 30 s wait while on a call`);
   }
 
+  console.log("\nUPI AutoPay (mandates)");
+  await fresh();
+  const gym = "upi://mandate?pa=cultfit.payments@icici&pn=cult.fit&am=1499&amrule=MAX&recur=MONTHLY&validityend=31122027&mc=7997&cu=INR";
+  await js(`window.__kavachApp.handleQr(${JSON.stringify(gym)}, true)`); await sleep(600);
+  check(await on("sPayee") && await js(`return document.getElementById("pWarn").hidden`), "real gym AutoPay: no warning at the payee screen");
+  await click("#pGo"); await sleep(400);
+  check(!(await js(`return document.getElementById("aMandate").hidden`)), "AutoPay panel shown instead of a plain amount");
+  check(/1,499 every month/.test(await js(`return document.getElementById("apMax").textContent`)), "panel says 'Up to ₹1,499 every month'");
+  check(/15,000/.test(await js(`return document.getElementById("apInfo").textContent`)), "panel names the ₹15,000 no-PIN debit limit");
+  check(/AutoPay/.test(await js(`return document.getElementById("aPay").textContent`)), "button says Approve AutoPay");
+  await click("#aPay"); await sleep(1100);
+  check(await on("pin") && !(await on("sheet")), "no warning, UPI PIN asked to approve");
+  for (const k of "1234") await click(`#pinKeys [data-k="${k}"]`);
+  await click('#pinKeys [data-k="ok"]'); await sleep(1500);
+  check(await on("done") && /AutoPay/.test(await js(`return document.getElementById("doneT").textContent`)), "receipt says AutoPay set up");
+  check(!(await js(`return localStorage.getItem("kavach.history")`)) || await js(`return JSON.parse(localStorage.getItem("kavach.history")).length === 0`),
+    "approving a mandate is not saved as a payment");
+  await fresh();
+  const refund = "upi://mandate?pa=refund.desk2291@ibl&pn=Refund%20Desk&am=4999&amrule=MAX&recur=MONTHLY&tn=Approve%20AutoPay%20to%20receive%20your%20refund&cu=INR";
+  await js(`window.__kavachApp.handleQr(${JSON.stringify(refund)}, true)`); await sleep(600);
+  check(/warn block/.test(await js(`return document.getElementById("pWarn").className`)), "AutoPay 'refund' from a person: Stop at the payee screen");
+  check(/AutoPay/.test(await js(`return document.querySelector("#pWhy li").textContent`)), "the first reason is about AutoPay");
+  await fresh();
+  const kyc = "upi://mandate?pa=kycverify.desk@ybl&pn=KYC%20Verification&am=15000&amrule=MAX&recur=ASPRESENTED&mc=7399&tn=Approve%20Rs%201%20AutoPay%20to%20complete%20KYC&cu=INR";
+  await js(`window.__kavachApp.handleQr(${JSON.stringify(kyc)}, true, true)`); await sleep(600);
+  const kycWhy = await js(`return document.getElementById("pWhy").innerText`);
+  check(/₹1\b/.test(kycWhy) && /15,000/.test(kycWhy), "'approve ₹1' AutoPay: says it can take ₹15,000");
+
   console.log("\nOther pages");
   for (const p of ["lab.html", "quality.html", "qr.html"]) {
     const before = errors.length;
