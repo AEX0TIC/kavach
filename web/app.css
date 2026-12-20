@@ -181,6 +181,15 @@ svg{width:24px;height:24px;flex:none}
 .langs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .langs button{min-height:48px;border-radius:12px;background:#f3f5fa;font-size:15px;font-weight:600}
 .langs button[aria-pressed=true]{background:var(--blue);color:#fff}
+.gset{display:grid;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.gset b{font-size:16px}
+.gset small{color:var(--mute);font-size:13px;line-height:1.4}
+.gset .field{min-height:46px;font-size:16px}
+.gerr{margin:0;color:var(--red);font-size:13px;font-weight:600}
+.grow{display:flex;gap:8px}
+.grow .btn{flex:1}
+.coach.fam{background:#e7f6ef;border-left-color:var(--green)}
+.b.fam{background:var(--green);color:#fff}
 .links{margin-top:16px;display:grid;border-top:1px solid var(--line)}
 .links .row{display:block;text-align:left;padding:14px 4px;border-bottom:1px solid var(--line);color:var(--blue);font-weight:600;text-decoration:none;font-size:16px}
 .small{font-size:13px;color:var(--mute);margin-bottom:10px}

@@ -25,6 +25,7 @@ let myReports = store.get("reports", {});       // vpa -> reports added from thi
 let seen = store.get("seen", {});               // vpa -> true once its name was read out
 let paidLog = store.get("paid", {});            // vpa -> {n, a, d}
 const device = store.get("device", {call: 0, share: false});   // set from the presenter panel
+let guardian = store.get("guardian", null);     // {name, phone}: alerted with one tap when a payment is stopped
 let MODEL = null, PAYEE = null, DB = {accounts: {}, contacts: {}, qr_names: {}};
 let cur = null;           // {upi, fromQr, name, contact}
 let timer = null, pinDigits = "", pendingMsg = "";
@@ -40,7 +41,7 @@ function applyLang() {
   $("idIn").placeholder = t().idHint;
   $("langCode").textContent = L === "hinglish" ? "HI-EN" : L.toUpperCase();
   $("langs").innerHTML = Object.entries(LG.names).map(([k, v]) => `<button lang="${LG.tag(k)}" data-l="${k}" aria-pressed="${k === L}">${esc(v)}</button>`).join("");
-  renderPeople();
+  renderPeople(); renderGuardian();
   if ($("sHist").classList.contains("on")) renderHist();
   if ($("sAmount").classList.contains("on")) refreshPay();
   if ($("sPayee").classList.contains("on") && cur) renderPayee();
@@ -132,6 +133,40 @@ $("bSettings").addEventListener("click", () => $("settings").classList.add("on")
 $("bLang").addEventListener("click", () => $("settings").classList.add("on"));
 $("setClose").addEventListener("click", () => { hush(); $("settings").classList.remove("on"); });
 $("langs").addEventListener("click", (e) => { const b = e.target.closest("[data-l]"); if (b) setLang(b.dataset.l); });
+
+// ---------- family guardian ----------
+// Scammers keep the victim alone ("don't tell anyone, stay on the call"). A guardian is someone the user
+// trusts; when Kavach stops a payment, one tap tells them on WhatsApp. Saved on this phone only.
+function guardianPhone(raw) {
+  const d = String(raw || "").replace(/\D/g, "");
+  if (!d) return "";
+  if (/^[6-9]\d{9}$/.test(d)) return "91" + d;
+  if (/^91[6-9]\d{9}$/.test(d)) return d;
+  if (/^0[6-9]\d{9}$/.test(d)) return "91" + d.slice(1);
+  return null;
+}
+function renderGuardian() {
+  const x = t();
+  $("gName").value = guardian ? guardian.name : "";
+  $("gPhone").value = guardian && guardian.phone ? "+" + guardian.phone : "";
+  $("gRemove").hidden = !guardian; $("gErr").hidden = true;
+  const sub = document.querySelector("#guard small");
+  sub.textContent = guardian ? fill(x.guardOn, {n: guardian.name}) : x.onSub;
+}
+$("gForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = $("gName").value.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 30);
+  if (!name) { $("gName").focus(); return; }
+  const phone = guardianPhone($("gPhone").value);
+  if (phone === null) { $("gErr").textContent = t().guardBadPhone; $("gErr").hidden = false; $("gPhone").focus(); return; }
+  guardian = {name, phone}; store.set("guardian", guardian);
+  renderGuardian(); toast(t().guardSaved);
+});
+$("gRemove").addEventListener("click", () => { guardian = null; store.set("guardian", null); renderGuardian(); });
+function alertGuardian(text) {
+  const url = "https://wa.me/" + (guardian.phone || "") + "?text=" + encodeURIComponent(text);
+  try { window.open(url, "_blank", "noopener,noreferrer"); } catch (e) { /* blocked */ }
+}
 
 // ---------- reading a QR from the camera or an image ----------
 let stream = null, scanning = false, detector = null;
@@ -633,25 +668,35 @@ $("aPay").addEventListener("click", () => {
       $("bSafe").onclick = () => { trusted[cur.upi.vpa] = name; store.set("trusted", trusted); paid(); };
     } else {
       $("vBtns").innerHTML = `<button class="b cancel" id="bCancel">${esc(x.cancel)}</button>`
-        + `<button class="b soft" id="bAsk">${esc(x.ask)}</button>`
+        + (guardian ? `<button class="b fam" id="bGuard">${esc(fill(x.guardBtn, {n: guardian.name}))}</button>` : `<button class="b soft" id="bAsk">${esc(x.ask)}</button>`)
         + `<button class="b soft" id="bReport">${esc(x.report)}</button>`
         + `<button class="b go" id="bPay"></button>`;
       $("bReport").onclick = () => { myReports[cur.upi.vpa] = (myReports[cur.upi.vpa] || 0) + 1; store.set("reports", myReports); finish(x.doneReport, x.doneReportP, "stop"); };
-      $("bAsk").onclick = () => {
+      if (guardian) $("bGuard").onclick = () => {
+        alertGuardian(fill(x.guardMsg, {a: amt, p: name, v: cur.upi.vpa, r: why[0] || ""}));
+        cur.guardAlerted = true;
+        finish(fill(x.guardSent, {n: guardian.name}), fill(x.guardSentP, {n: guardian.name}), "wait");
+      };
+      else $("bAsk").onclick = () => {
         const text = fill(x.askMsg, {a: amt, p: name, v: cur.upi.vpa, r: why[0] || ""});
         try { window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener,noreferrer"); } catch (e) { /* blocked */ }
         finish(x.doneAsk, x.doneAskP, "wait");
       };
       // A scammer on the call will coach the victim through the wait, so it is longer then.
-      const bp = $("bPay"); let s = (+device.call || 0) > 0 ? 30 : 10; bp.disabled = true; bp.textContent = fill(x.payIn, {s});
+      // With a guardian set, the wait is never shorter than 30 seconds: time to tell them first.
+      const bp = $("bPay"); let s = (+device.call || 0) > 0 || guardian ? 30 : 10; bp.disabled = true; bp.textContent = fill(x.payIn, {s});
       timer = setInterval(() => { s--; if (s <= 0) { clearInterval(timer); bp.disabled = false; bp.textContent = x.pay; } else bp.textContent = fill(x.payIn, {s}); }, 1000);
     }
     $("vCoach").textContent = x.coach; $("vCoach").hidden = r.level !== "block";
+    $("vGuard").hidden = !(guardian && r.level === "block");
+    if (guardian) $("vGuard").textContent = fill(x.guardLine, {n: guardian.name});
     $("vHelp").textContent = x.never + " " + x.help;
     $("bCancel").onclick = () => finish(x.doneCancel, x.doneCancelP, "stop");
     $("bPay").onclick = paid;
     $("sheet").classList.add("on");
-    speakWarning(x.title[r.level], T.en.title[r.level], r, b);
+    // The guardian line is read out too: the person on the call cannot stop the phone saying it.
+    if (guardian && r.level === "block") speakWarning(x.title.block + ". " + fill(x.guardLine, {n: guardian.name}), T.en.title.block + ". " + fill(T.en.guardLine, {n: guardian.name}), r, b);
+    else speakWarning(x.title[r.level], T.en.title[r.level], r, b);
     if (navigator.vibrate && r.level === "block") navigator.vibrate([80, 60, 80]);
   }, 700);
 });

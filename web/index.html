@@ -229,6 +229,7 @@
         <h2 id="vTitle"></h2>
         <ul id="vWhy"></ul>
         <p class="coach" id="vCoach" hidden></p>
+        <p class="coach fam" id="vGuard" hidden></p>
         <div class="btns" id="vBtns"></div>
         <p class="help" id="vHelp"></p>
       </div>
@@ -250,6 +251,14 @@
       <div class="card">
         <div class="sh"><b id="setT" data-t="language">Language</b><button class="ib" id="setClose" aria-label="Close">✕</button></div>
         <div class="langs" id="langs"></div>
+        <form class="gset" id="gForm" autocomplete="off">
+          <b data-t="guardTitle">Family guardian</b>
+          <small data-t="guardHint">If Kavach stops a risky payment, you can alert this person on WhatsApp with one tap.</small>
+          <input class="field" id="gName" maxlength="30" aria-label="Guardian name" data-t-ph="guardName">
+          <input class="field" id="gPhone" type="tel" inputmode="numeric" maxlength="15" aria-label="Guardian WhatsApp number" data-t-ph="guardPhone">
+          <p class="gerr" id="gErr" role="alert" hidden></p>
+          <div class="grow"><button class="btn small" type="submit" data-t="guardSave">Save guardian</button><button class="btn soft small" type="button" id="gRemove" data-t="guardRemove" hidden>Remove</button></div>
+        </form>
         <div class="links">
           <button class="row" data-view="lab.html" data-t="how">How Kavach decides</button>
           <button class="row" data-view="quality.html" data-t="quality">Model quality</button>
