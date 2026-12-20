@@ -200,6 +200,7 @@ textarea{min-height:96px;resize:vertical}
 <section class="how" aria-label="How it works">
   <div><h3>Reads the scam script</h3><p>A multilingual text model scores the message the user got and names the playbook: KYC, digital arrest, refund-collect, prize, task job, fake care.</p></div>
   <div><h3>Adds what Paytm knows</h3><p>New payee, UPI ID age, community reports, amount spike, collect request, live call, screen sharing, name mismatch.</p></div>
+  <div><h3>A model decides</h3><p>A decision model trained on 40,000 simulated payment sessions weighs the text model, the payee model and every signal. The bars below are its learned weights at work; nothing is hand-set.</p></div>
   <div><h3>Warns in your language</h3><p>A short reason in any of the 12 languages Paytm offers, spoken aloud, with Cancel first. High risk adds a 10-second pause before "Pay anyway".</p></div>
   <div><h3>Stays on the phone</h3><p>Message text is scored on-device and never uploaded, to fit DPDP consent rules. Reports feed the shared scam list.</p></div>
 </section>
@@ -394,12 +395,13 @@ window.addEventListener("pagehide", () => { try { speechSynthesis.cancel(); } ca
 document.addEventListener("visibilitychange", () => { if (document.hidden) try { speechSynthesis.cancel(); } catch (e) {} });
 
 load(0);
-fetch("model.json").then((r) => r.json()).then((m) => {
+Promise.all([fetch("model.json").then((r) => r.json()), fetch("decision_model.json").then((r) => r.json())]).then(([m, dm]) => {
+  Kavach.useDecision(dm);
   MODEL = m;
   const e = m.eval, pct = (x) => (x * 100).toFixed(1) + "%";
   $("evalNote").textContent = `Model: ${e.n_samples.toLocaleString("en-IN")} messages (Indian scam patterns from I4C and RBI advisories, plus real normal SMS). On patterns held out of training: precision ${e.precision}, recall ${e.recall}, false alarms ${pct(e.false_alarm)}.` +
     (e.uci_test_n ? ` On ${e.uci_test_n.toLocaleString("en-IN")} real normal SMS it never saw: ${e.uci_false_alarm_n ?? ""} false alarms (${(e.uci_false_alarm * 100).toFixed(2)}%).` : "") +
-    ` Signal weights are starting values the pilot will learn.`;
+    ` Signal weights are learned by the decision model (${dm.eval.train_sessions.toLocaleString("en-IN")} simulated payment sessions; on ${dm.eval.test_sessions.toLocaleString("en-IN")} unseen ones it stops ${pct(dm.eval.learned.scams_stopped)} of scams and flags ${pct(dm.eval.learned.normal_flagged)} of normal payments).`;
   update();
 }).catch(() => { $("evalNote").textContent = "Could not load the model file."; });
 window.__kavach = { load, pay, state: () => lastRes };

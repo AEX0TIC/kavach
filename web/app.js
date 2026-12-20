@@ -753,7 +753,9 @@ Promise.all([
   fetch("model.json").then((r) => r.json()),
   fetch("payee_model.json").then((r) => r.json()).catch(() => null),
   fetch("upi_db.json").then((r) => r.json()).catch(() => null),
-]).then(([m, p, d]) => {
+  fetch("decision_model.json").then((r) => r.json()),
+]).then(([m, p, d, dm]) => {
+  Kavach.useDecision(dm);                 // no decision model, no verdict: there is no hand-set fallback
   MODEL = m; PAYEE = p; if (d) DB = d;
   renderPeople();
   const q = new URLSearchParams(location.search);
