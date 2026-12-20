@@ -200,7 +200,7 @@ The first version of the simulation was too easy (AUC 1.0), which is a sign of f
 - **11 shops** with real-looking UPI IDs (`paytmqr…@paytm`, `q…@ybl`, `bharatpe…@fbpe`), from a kirana to a petrol pump and BESCOM.
 - **10 scam accounts** (fake KYC desk, power-cut officer, refund desk, task job, "RBI verification", fake customer care, customs fee, army-officer OLX seller, KBC lottery, a stock-market "mentor"), **6 mule accounts**, and **one swapped shop sticker**.
 
-Each account has a bank-verified name, an "on UPI since" date and the 14 features above. Scam and mule accounts score 0.95 or more on the payee model except the careful investment mentor (0.62), which gets *Check first* and is stopped once a large amount is entered. Contacts and shops score below 0.03.
+Each account has a bank-verified name, an "on UPI since" date and the 14 features above. The payee model was trained on accounts up to about 3,000 days old, so older accounts are scored as 3,000 days: without that cap an 11-year-old BESCOM account scored 0.22 instead of 0.004, because tree models guess at the edge of their training data. Scam and mule accounts score 0.95 or more on the payee model except the careful investment mentor (0.62), which gets *Check first* and is stopped once a large amount is entered. Contacts and shops score below 0.03.
 
 </details>
 
@@ -389,10 +389,27 @@ python upi_db.py             # writes the demo directory web/upi_db.json
 ## Tests
 
 ```bash
-node --test                                 # engine tests: message model, payee model, fusion, QR parsing, all 12 languages
+node --test                                 # 26 engine tests: models, fusion, QR parsing, fuzzing, properties, languages, speed
+python tests/parity.py                      # phone engine vs scikit-learn on 4,838 messages (needs scikit-learn)
+node tests/e2e.js                           # 52 checks in headless Chrome: every flow, injection attempts, all 12 languages
 python tests/smoke.py                       # serves web/ on a spare port and loads every page and file
 python tests/smoke.py https://<your-site>   # the same checks on the hosted copy, after each deploy
 ```
+
+| Test | What it covers | Result |
+|---|---|---|
+| Reproducibility | Retrain both models from scratch | `model.json` and `payee_model.json` identical byte for byte |
+| Parity | JavaScript engine vs scikit-learn, 4,838 real SMS + 12-language samples | Largest gap 2.8 × 10⁻¹⁵; no decision or scam-type differences |
+| Fuzzing | 20,000 random and mutated QR strings, 3,000 random texts in mixed scripts, broken payee features | No crash; no invalid UPI ID or amount accepted |
+| Properties | 5,000 random payments | Any warning sign never lowers the risk; trust never raises it; levels follow the 0.35 / 0.70 cut-offs |
+| Messy text | Upper case, extra spaces, typos, emoji, changed numbers, zero-width characters | 8/8 scams still caught, 0/8 false alarms, for every change |
+| Demo QR sheet | Every code on `qr.html` | Scam codes warn, safe codes pass, the website link is rejected |
+| Injection | HTML in a QR name and note, a saved contact name, a checked message, a shared message | Shown as text, never run |
+| Server | `../`, encoded traversal, `.git`, `.cert`, source files, POST/PUT | All refused |
+| End to end | Pay, PIN, receipt, history after reload, report and delete confirmations, Stop flow, 12 languages | 52/52 |
+| Speed | Budget phone: 6× slower CPU, 1.6 Mbps, 150 ms latency | 0.7 ms per message check; first visit 7.5 s, then 0.35 s; opens offline |
+
+The first visit is mostly downloading 1 MB of uncompressed files; static hosts that compress (Netlify, Cloudflare Pages) send about a third of that.
 
 The smoke test needs only Python. It fetches every page, every file the pages, the manifest and the offline cache ask for, checks the data files parse and that the app page has nothing the security policy would block, and exits with 1 if anything fails. If a deploy fails it, publish the last version that passed again: the `demo-ready` tag on GitHub marks it.
 
@@ -406,6 +423,9 @@ The smoke test needs only Python. It fetches every page, every file the pages, t
 serve.py                local server: http + https for the phone camera, security headers
 tests/engine.test.js    engine tests (node --test)
 tests/smoke.py          smoke test for a local or hosted copy of the site
+tests/rigorous.test.js  fuzzing, property, robustness, demo-sheet, translation and speed tests
+tests/parity.py         phone engine vs scikit-learn on 4,838 messages
+tests/e2e.js            end-to-end test in headless Chrome
 model/dataset.py        seed dataset (templates + slot filling)
 model/extra_data.py     official-advisory scam messages, extra normal messages, UCI split, real test quotes
 model/regional_data.py  Tamil, Telugu, Kannada, Marathi, Gujarati, Odia, Malayalam and Punjabi templates
