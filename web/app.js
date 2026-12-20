@@ -321,8 +321,11 @@ function openPayee(upi, opts) {
   closeLayers();
   const a = DB.accounts[upi.vpa];
   const contact = contactOf(upi.vpa);
-  const name = (contact && contact.saved) || (a && a.kind === "merchant" && (DB.qr_names[upi.vpa] || upi.name)) || upi.name || (a && a.bank) || upi.vpa;
-  cur = {upi, fromQr: !!opts.fromQr, name, contact};
+  // NPCI (OC-101A, from 30 Jun 2025): pay screens and history show the bank's name for the account,
+  // never a nickname or the name typed into a QR. Shops show their registered merchant name.
+  const name = (a && (a.kind === "merchant" ? (DB.qr_names[upi.vpa] || a.bank) : a.bank)) || upi.name || (contact && contact.saved) || upi.vpa;
+  const nick = contact && contact.saved && contact.saved !== name ? contact.saved : "";
+  cur = {upi, fromQr: !!opts.fromQr, name, nick, contact};
   // A message checked or shared just before counts already on the payee screen.
   const {r, b} = assess(upi.amount || 0, pendingMsg);
   cur.pre = {r, b};
@@ -380,7 +383,7 @@ $("pSave").addEventListener("submit", (e) => {
   const n = $("pSaveName").value.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40);
   if (!n) { $("pSaveName").focus(); return; }
   myContacts[cur.upi.vpa] = n; store.set("contacts", myContacts);
-  cur.name = n; cur.contact = {saved: n, mine: true};
+  cur.nick = n !== cur.name ? n : ""; cur.contact = {saved: n, mine: true};
   renderPeople(); toast(t().saved);
   openAmount(false);
 });
@@ -391,7 +394,7 @@ function openAmount(replace) {
   const x = t(), {upi, name, contact} = cur;
   $("aAv").textContent = initials(name);
   $("aName").textContent = name;
-  $("aVpa").textContent = upi.vpa;
+  $("aVpa").textContent = (cur.nick ? fill(x.savedAs, {n: cur.nick}) + " · " : "") + upi.vpa;
   const last = paidLog[upi.vpa] || (contact && contact.history && contact.history.find((h) => h.dir === "sent"));
   $("aLast").hidden = !last;
   if (last) $("aLast").textContent = fill(x.lastPaid, {a: inr(last.amount || last.a), d: new Date(last.date || last.d).toLocaleDateString(LG.tag(L) === "hi-Latn" ? "en-IN" : LG.tag(L) + "-IN", {day: "numeric", month: "short"})});
@@ -404,8 +407,17 @@ function openAmount(replace) {
   show("sAmount", replace ? "replace" : "push");
   if (!upi.amount) setTimeout(() => $("aAmt").focus(), 250);
 }
-const amountNow = () => { const n = Number(String($("aAmt").value).replace(/[^\d.]/g, "")); return n > 0 && n <= 1e6 ? Math.round(n * 100) / 100 : 0; };
-function refreshPay() { $("aPay").textContent = fill(t().payNow, {a: inr(amountNow())}); $("aPay").disabled = amountNow() <= 0; }
+const amountNow = () => { const n = Number(String($("aAmt").value).replace(/[^\d.]/g, "")); return n > 0 && n < 1e7 ? Math.round(n * 100) / 100 : 0; };
+// NPCI limits: Rs 1 lakh a payment and a day for people, more for some verified merchants, 20 P2P payments a day.
+const overLimit = () => cur && amountNow() > 0 ? U.checkLimits(amountNow(), cur.upi, DB.accounts[cur.upi.vpa], payHist, DB.accounts) : null;
+function refreshPay() {
+  const x = t(), lim = overLimit();
+  $("aPay").textContent = fill(x.payNow, {a: inr(amountNow())});
+  $("aPay").disabled = amountNow() <= 0 || !!lim;
+  $("aLimit").hidden = !lim;
+  if (lim) $("aLimit").textContent = lim.code === "count" ? fill(x.limitCount, {n: lim.max})
+    : fill(lim.code === "tx" ? x.limitTx : x.limitDay, {a: inr(lim.max), left: inr(Math.max(0, lim.max - (lim.used || 0)))});
+}
 $("aAmt").addEventListener("input", (e) => {
   const v = e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").replace(/^(\d{0,7})(\.\d{0,2})?.*$/, "$1$2");
   if (v !== e.target.value) e.target.value = v;
@@ -453,7 +465,7 @@ function renderHist() {
   $("hsList").innerHTML = payHist.map((p, i) => {
     const when = new Date(p.at).toLocaleString(dateLocale(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
     const tags = (p.warned ? `<span class="htag">${esc(x.warnedTag)}</span>` : "") + (p.reported ? `<span class="htag rep">${esc(x.reported)}</span>` : "");
-    return `<li data-i="${i}"><div class="hrow"><span class="av">${esc(initials(p.name))}</span><span class="hm"><b>${esc(p.name)}</b><small>${esc(p.vpa)}</small><small>${esc(when)} · ${esc(fill(x.refNo, {r: p.ref}))}</small></span><b class="ha">₹${esc(inr(p.amt))}</b></div>`
+    return `<li data-i="${i}"><div class="hrow"><span class="av">${esc(initials(p.name))}</span><span class="hm"><b>${esc(p.name)}</b><small>${p.nick ? esc(fill(x.savedAs, {n: p.nick})) + " · " : ""}${esc(p.vpa)}</small><small>${esc(when)} · ${esc(fill(x.refNo, {r: p.ref}))}</small></span><b class="ha">₹${esc(inr(p.amt))}</b></div>`
       + (tags ? `<div class="htags">${tags}</div>` : "")
       + (delAsk === p.ref
         ? `<div class="hdelask" role="alertdialog"><p>${esc(x.delSure)}</p><div class="hacts"><button class="hdelyes" type="button" data-i="${i}">${esc(x.delYes)}</button><button class="hdelno" type="button">${esc(x.repNo)}</button></div></div>`
@@ -534,16 +546,19 @@ function paid() {
   pinDigits = ""; drawPin();
   $("pin").classList.add("on");
 }
+// The UPI PIN is 4 or 6 digits; the bank decides which. Six dots appear once a fifth digit is typed.
 function drawPin() {
-  [...$("pinDots").children].forEach((d, i) => d.classList.toggle("f", i < pinDigits.length));
-  $("pinDots").setAttribute("aria-label", pinDigits.length + " of 4 digits");
-  $("pinKeys").querySelector(".ok").disabled = pinDigits.length !== 4;
+  const slots = pinDigits.length > 4 ? 6 : 4, dots = $("pinDots");
+  if (dots.children.length !== slots) dots.innerHTML = "<i></i>".repeat(slots);
+  [...dots.children].forEach((d, i) => d.classList.toggle("f", i < pinDigits.length));
+  dots.setAttribute("aria-label", pinDigits.length + " of " + slots + " digits");
+  $("pinKeys").querySelector(".ok").disabled = !U.NPCI.pinLengths.includes(pinDigits.length);
 }
 function pinKey(k) {
   if (!$("pin").classList.contains("on")) return;
   if (k === "del") pinDigits = pinDigits.slice(0, -1);
-  else if (k === "ok") { if (pinDigits.length === 4) submitPin(); return; }
-  else if (/^\d$/.test(k) && pinDigits.length < 4) pinDigits += k;
+  else if (k === "ok") { if (U.NPCI.pinLengths.includes(pinDigits.length)) submitPin(); return; }
+  else if (/^\d$/.test(k) && pinDigits.length < 6) pinDigits += k;
   else if (/^\d$/.test(k)) { $("pinDots").classList.remove("shake"); void $("pinDots").offsetWidth; $("pinDots").classList.add("shake"); }
   drawPin();
   if (navigator.vibrate) navigator.vibrate(12);
@@ -572,7 +587,7 @@ function completePayment() {
   const ref = String(Date.now()).slice(-6) + String(Math.floor(1e5 + Math.random() * 9e5));
   const when = new Date().toLocaleString("en-IN", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
   finish(x.donePaid, fill(x.paidTo, {a: inr(amt), n: cur.name}), "", when + " · " + fill(x.refNo, {r: ref}));
-  payHist.unshift({ref, name: cur.name, vpa: cur.upi.vpa, amt, at: new Date().toISOString(),
+  payHist.unshift({ref, name: cur.name, nick: cur.nick || "", vpa: cur.upi.vpa, amt, at: new Date().toISOString(),
     warned: cur.payLevel && cur.payLevel !== "safe" ? cur.payLevel : "", reported: false});
   payHist = payHist.slice(0, 50); store.set("history", payHist);
   $("doneScam").hidden = false;
@@ -580,7 +595,7 @@ function completePayment() {
 
 // ---------- step 4: pay ----------
 $("aPay").addEventListener("click", () => {
-  if (!MODEL || amountNow() <= 0) return;
+  if (!MODEL || amountNow() <= 0 || overLimit()) return;
   const msg = [$("aNote").value, $("aMsg").value].filter((s) => s.trim()).join("\n");
   const {b, r} = assess(amountNow(), msg), x = t(), amt = inr(amountNow()), name = cur.name;
   cur.payLevel = r.level;

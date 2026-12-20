@@ -200,6 +200,7 @@ svg{width:24px;height:24px;flex:none}
 .dots{display:flex;justify-content:center;gap:18px}
 .dots i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--blue);transition:background .1s}
 .dots i.f{background:var(--blue)}
+.alimit{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--ambbg);color:var(--amber);font-weight:600;font-size:14px;line-height:1.4}
 .dots.shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .pin-demo{text-align:center;font-size:12.5px;color:var(--mute);margin:16px 24px 0}

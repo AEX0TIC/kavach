@@ -160,6 +160,7 @@
         <input class="field note" id="aNote" maxlength="60" autocomplete="off" data-t-ph="note">
         <details class="msg"><summary data-t="msgLink">Got a message asking you to pay? Paste it</summary>
           <textarea class="field" id="aMsg" rows="3" maxlength="1000" aria-label="Message"></textarea><small data-t="msgHint">Read on this phone only. Never uploaded.</small></details>
+        <p class="alimit" id="aLimit" role="alert" hidden></p>
         <button class="btn pay" id="aPay" disabled></button>
       </div>
     </section>
@@ -174,7 +175,7 @@
         <div class="pin-bank"><b>Kavach Demo Bank</b><small>Savings ••4821</small></div>
       </div>
       <div class="pin-pay"><span id="pinTo"></span><b id="pinAmt"></b></div>
-      <p class="pin-t" id="pinT" data-t="pinEnter">Enter 4-digit UPI PIN</p>
+      <p class="pin-t" id="pinT" data-t="pinEnter">Enter your 4 or 6-digit UPI PIN</p>
       <div class="dots" id="pinDots" role="img" aria-label="0 of 4 digits"><i></i><i></i><i></i><i></i></div>
       <p class="pin-demo" data-t="pinDemo">Demo: type any 4 digits. The PIN is never saved or sent.</p>
       <div class="keys" id="pinKeys">
