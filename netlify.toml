@@ -1,0 +1,5 @@
+# Netlify: no build step, publish the web/ folder.
+# Security headers come from web/_headers.
+[build]
+  publish = "web"
+  command = ""
