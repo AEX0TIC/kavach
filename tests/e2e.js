@@ -175,8 +175,17 @@ function serve() {
   await click("#bId"); await sleep(300);
   await js(`document.getElementById("idIn").value = "sbikyc.update@ybl"; document.getElementById("idForm").requestSubmit()`); await sleep(600);
   check(!(await js(`return document.getElementById("pWarn").hidden`)), "typed scam UPI ID: warning before the amount");
-  check(/warn caution/.test(await js(`return document.getElementById("pWarn").className`)) && !(await js(`return document.getElementById("pGoOn").disabled`)),
-    "typed ID is 'Check first', so 'Continue anyway' is not locked");
+  check(/warn block/.test(await js(`return document.getElementById("pWarn").className`)), "typed known scam-front account: the payee model is sure, so 'Stop'");
+  // Check first: the careful mule account (few payers) typed by hand, at a large amount.
+  await fresh();
+  await click("#bId"); await sleep(300);
+  await js(`document.getElementById("idIn").value = "trading.profits.vip@axl"; document.getElementById("idForm").requestSubmit()`); await sleep(600);
+  check(await js(`return document.getElementById("pWarn").hidden`), "careful mule typed by hand: no warning before the amount");
+  await click("#pGo"); await sleep(400);
+  await js(`const a = document.getElementById("aAmt"); a.value = "20000"; a.dispatchEvent(new Event("input", {bubbles: true}));`);
+  await click("#aPay"); await sleep(1100);
+  check(await on("sheet") && !!(await js(`return document.getElementById("bSafe")`)) && !(await js(`return document.getElementById("bPay").disabled`)),
+    "₹20,000 to it: 'Check first', one tap to go on, with 'This is safe'");
   await fresh();
   await js(`window.__kavachApp.handleQr("upi://pay?pa=sbikyc.update@ybl&pn=SBI%20KYC%20Desk", true)`); await sleep(600);
   check(/warn block/.test(await js(`return document.getElementById("pWarn").className`)), "scanned fake 'SBI KYC Desk' QR is 'Stop' at the payee screen");
