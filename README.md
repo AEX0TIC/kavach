@@ -26,10 +26,11 @@ Take the model away and there is nothing left: the product *is* the scam detecti
 13. [Privacy](#privacy)
 14. [The app](#the-app)
 15. [Run it](#run-it)
-16. [Files](#files)
-17. [Pilot (45 days)](#pilot-45-days)
-18. [Limitations](#limitations)
-19. [About me](#about-me)
+16. [Tests](#tests)
+17. [Files](#files)
+18. [Pilot (45 days)](#pilot-45-days)
+19. [Limitations](#limitations)
+20. [About me](#about-me)
 
 ---
 
@@ -323,10 +324,22 @@ python train_payee.py        # simulates UPI ledgers, trains the payee model, wr
 python upi_db.py             # writes the demo directory web/upi_db.json
 ```
 
+## Tests
+
+```bash
+node --test                                 # engine tests: message model, payee model, fusion, QR parsing, all 12 languages
+python tests/smoke.py                       # serves web/ on a spare port and loads every page and file
+python tests/smoke.py https://<your-site>   # the same checks on the hosted copy, after each deploy
+```
+
+The smoke test needs only Python. It fetches every page, every file the pages, the manifest and the offline cache ask for, checks the data files parse and that the app page has nothing the security policy would block, and exits with 1 if anything fails. If a deploy fails it, publish the last version that passed again: the `demo-ready` tag on GitHub marks it.
+
 ## Files
 
 ```
 serve.py                local server: http + https for the phone camera, security headers
+tests/engine.test.js    engine tests (node --test)
+tests/smoke.py          smoke test for a local or hosted copy of the site
 model/dataset.py        seed dataset (templates + slot filling)
 model/extra_data.py     official-advisory scam messages, extra normal messages, UCI split, real test quotes
 model/regional_data.py  Tamil, Telugu, Kannada, Marathi, Gujarati, Odia, Malayalam and Punjabi templates
