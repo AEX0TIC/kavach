@@ -76,6 +76,9 @@ textarea{min-height:96px;resize:vertical}
   </div>
   <label class="tog"><input type="checkbox" id="merchant"> Payee is a verified merchant (shop, biller)</label>
   <label class="tog"><input type="checkbox" id="collect"> Collect request (payee is asking for money; NPCI allows these only from merchants since 1 Oct 2025)</label>
+  <label class="tog"><input type="checkbox" id="autopay"> AutoPay mandate (the amount is the most it can take each time; only merchants can set one up)</label>
+  <label class="tog"><input type="checkbox" id="apReq"> AutoPay arrived as a link or request (the user did not start it in the company's app)</label>
+  <div class="row2"><div><label for="apTold">AutoPay: amount the user was told ₹</label><input id="apTold" type="number" min="0" placeholder="none"></div></div>
   <label class="tog"><input type="checkbox" id="mismatch"> Claims to be a business or office, UPI ID is a personal number</label>
   <label class="tog"><input type="checkbox" id="share"> Screen-sharing app running</label>
   <div class="row2"><div><label for="call">On a live call (minutes)</label><input id="call" type="number" min="0"></div></div>
@@ -218,6 +221,9 @@ const SCN = [
   {k:"Task job (தமிழ்)", payee:"VIP Task Team", vpa:"viptask.earn@okaxis", amount:2000, msg:"பகுதி நேர வேலை: யூடியூப் வீடியோக்களை லைக் செய்து தினமும் 3000 ரூபாய் சம்பாதிக்கலாம். VIP டாஸ்க்குக்கு 2,000 ரூபாய் கட்டுங்கள்", past:0, age:9, rep:5, usual:400, collect:false, mismatch:false, share:false, call:0, lang:"ta", claim:""},
   {k:"KYC trap (ଓଡ଼ିଆ)", payee:"SBI KYC Desk", vpa:"sbikyc.update@ybl", amount:10, msg:"ଆପଣଙ୍କ SBI KYC ବାକି ଅଛି, 24 ଘଣ୍ଟାରେ UPI ବନ୍ଦ ହେବ। ଏବେ ଲିଙ୍କରେ କ୍ଲିକ କରନ୍ତୁ", past:0, age:4, rep:3, usual:500, collect:false, mismatch:true, share:false, call:0, lang:"or", claim:"SBI"},
   {k:"Digital arrest (മലയാളം)", payee:"Cyber Police Desk", vpa:"9988776655@ybl", amount:50000, msg:"നിങ്ങൾ ഡിജിറ്റൽ അറസ്റ്റിലാണ്, പോലീസ് വീഡിയോ കോളിലുണ്ട്. 50,000 രൂപ ഉടൻ അയയ്ക്കുക", past:0, age:5, rep:3, usual:900, collect:false, mismatch:true, share:false, call:41, lang:"ml", claim:"Police"},
+  {k:"AutoPay refund", payee:"Refund Desk", vpa:"refund.desk2291@ibl", amount:4999, msg:"Your refund of Rs 4,999 is ready. Approve the AutoPay request to receive the money in your account.", past:0, age:2, rep:2, usual:650, collect:false, autopay:true, mismatch:false, share:false, call:6, lang:"en", claim:""},
+  {k:"₹1 KYC AutoPay", payee:"KYC Verification", vpa:"kycverify.desk@ybl", merchant:true, amount:15000, msg:"Approve Rs 1 AutoPay to complete your KYC, otherwise your account will be blocked today.", past:0, age:9, rep:0, usual:600, collect:false, autopay:true, apReq:true, told:1, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"Gym AutoPay", payee:"cult.fit", vpa:"cultfit.payments@icici", merchant:true, amount:1499, msg:"", past:0, age:2200, rep:0, usual:600, collect:false, autopay:true, mismatch:false, share:false, call:0, lang:"en", claim:""},
   {k:"Big first payment", payee:"Anil Kumar", vpa:"anil.k1987@okaxis", amount:18000, msg:"", past:0, age:400, rep:0, usual:2000, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
   {k:"New tea stall", payee:"Chai Tapri", vpa:"paytmqr1y7xk2m9pq@paytm", merchant:true, amount:20, msg:"", past:0, age:1, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
   {k:"Kirana QR", payee:"Sharma Kirana Store", vpa:"paytmqr2810050501011ks7@paytm", merchant:true, amount:240, msg:"", past:12, age:640, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
@@ -226,7 +232,7 @@ const SCN = [
 ];
 
 const TYPE_NAME = {kyc_expiry:"Fake KYC expiry", digital_arrest:"Digital arrest", refund_collect:"Refund / collect trick", prize:"Lottery / prize fee", job_task:"Task job", investment:"Guaranteed-return investment", utility_disconnect:"Power cut threat", parcel_customs:"Parcel / customs fee", wrong_transfer:"Sent-by-mistake", customer_care:"Fake customer care"};
-const SIG_NAME = {payee:"Mule-account model", qrName:"QR name vs bank name", fakeMerchant:"Shop QR, personal account", receiveTrick:"\"Receive money\" wording", unknownHandle:"Unknown UPI handle", lookalike:"Look-alike letters", message:"Scam script in message", collect:"Collect request", p2pCollect:"Collect request from a person (stopped by NPCI)", newPayee:"First payment to payee", youngPayee:"New UPI ID", reports:"Community scam reports", amountSpike:"Unusual amount", onCall:"Live call while paying", screenShare:"Screen sharing on", nameMismatch:"Name vs UPI ID mismatch", lateNight:"Late night", trustedPayee:"Paid many times before"};
+const SIG_NAME = {payee:"Mule-account model", qrName:"QR name vs bank name", fakeMerchant:"Shop QR, personal account", receiveTrick:"\"Receive money\" wording", unknownHandle:"Unknown UPI handle", lookalike:"Look-alike letters", message:"Scam script in message", collect:"Collect request", p2pCollect:"Collect request from a person (stopped by NPCI)", newPayee:"First payment to payee", youngPayee:"New UPI ID", reports:"Community scam reports", amountSpike:"Unusual amount", onCall:"Live call while paying", screenShare:"Screen sharing on", nameMismatch:"Name vs UPI ID mismatch", lateNight:"Late night", trustedPayee:"Paid many times before", mandateP2P:"AutoPay from a person", mandateReceive:"\"Receive money\" on an AutoPay", mandateCap:"AutoPay cap far above what was said", mandateRequest:"AutoPay the user did not start"};
 
 const T = window.KavachText, LANGS = window.KavachLangs;
 $("lang").innerHTML = Object.entries(LANGS.names).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("");
@@ -262,6 +268,10 @@ function readTx() {
     payeeReports: +$("rep").value || 0, isCollect: $("collect").checked, payeeIsMerchant: $("merchant").checked, nameMismatch: $("mismatch").checked,
     screenShare: $("share").checked, onCallMinutes: +$("call").value || 0, lateNight: false,
     userTrusted: Object.prototype.hasOwnProperty.call(trusted, vpaKey()),
+    // AutoPay: the app reads "receive" wording off the QR note; here it is read off the message.
+    mandate: $("autopay").checked ? { max: +$("amt").value || 0, recur: "MONTHLY", requested: $("apReq").checked,
+      told: $("apTold").value === "" ? null : +$("apTold").value } : null,
+    qr: $("autopay").checked && /\b(receive|refund|cashback)\b/i.test($("msg").value) ? { receiveTrick: true } : {},
   };
 }
 
@@ -270,6 +280,7 @@ function load(i) {
   $("payee").value = s.payee; $("vpa").value = s.vpa; $("amt").value = s.amount; $("msg").value = s.msg;
   $("past").value = s.past; $("age").value = s.age; $("rep").value = s.rep; $("usual").value = s.usual;
   $("collect").checked = s.collect; $("merchant").checked = !!s.merchant; $("mismatch").checked = s.mismatch; $("share").checked = s.share;
+  $("autopay").checked = !!s.autopay; $("apReq").checked = !!s.apReq; $("apTold").value = s.told ?? "";
   $("call").value = s.call;   // the warning language stays what the user picked (English by default)
   document.querySelectorAll("#chips button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
   closeAll(); update();
@@ -281,11 +292,12 @@ function update() {
   $("phVpa").textContent = $("vpa").value;
   $("phAv").textContent = ($("payee").value || "?").trim()[0].toUpperCase();
   $("phAmt").textContent = "₹" + inr(tx.amount);
-  $("phTag").hidden = !tx.isCollect;
-  $("phTitle").textContent = tx.isCollect ? "Payment request" : "Pay";
+  $("phTag").hidden = !tx.isCollect && !tx.mandate;
+  $("phTag").textContent = tx.mandate ? "AutoPay" : "Collect request";
+  $("phTitle").textContent = tx.mandate ? "AutoPay request" : tx.isCollect ? "Payment request" : "Pay";
   $("phMsgWrap").hidden = !tx.message.trim();
   $("phMsg").textContent = tx.message;
-  $("payBtn").textContent = fill(T[$("lang").value].payNow, {a: inr(tx.amount)});
+  $("payBtn").textContent = tx.mandate ? T[$("lang").value].apApprove : fill(T[$("lang").value].payNow, {a: inr(tx.amount)});
   renderTrust();
   if (!MODEL) return;
   const r = Kavach.assess(MODEL, tx); lastRes = r;
@@ -306,12 +318,14 @@ function update() {
 
 function reasons(r, L) {
   const out = []; const t = T[L]; const s = SCN[current];
-  const parts = [...r.parts].sort((a, b) => (b.key === "message") - (a.key === "message") || b.value - a.value);
+  const rank = (p) => p.key.startsWith("mandate") ? 2 : p.key === "message" ? 1 : 0;
+  const parts = [...r.parts].sort((a, b) => rank(b) - rank(a) || b.value - a.value);
   for (const p of parts) {
     if (p.value <= 0.3 && p.key !== "trustedPayee") continue;
     if (p.key === "message") { if (r.msg.pScam > 0.5) out.push(t.type[r.msg.type]); continue; }
     if (p.key === "trustedPayee") { if (r.level === "safe") out.push(p.detail.marked ? t.trustedMarked : fill(t.sig.trustedPayee, {n: p.detail.n})); continue; }
-    out.push(fill(t.sig[p.key], {days: p.detail?.days, n: p.detail?.n, x: Math.round(r.ratio), m: p.detail?.m, claim: s.claim || $("payee").value}));
+    out.push(fill(t.sig[p.key], {days: p.detail?.days, n: p.detail?.n, x: Math.round(r.ratio), m: p.detail?.m, claim: s.claim || $("payee").value,
+      t: p.detail?.t != null ? inr(p.detail.t) : "", a: p.detail?.a != null ? inr(p.detail.a) : ""}));
   }
   return out.slice(0, 4);
 }
@@ -368,7 +382,7 @@ function finish(h, p) { try { speechSynthesis.cancel(); } catch (e) {} $("sheet"
 
 $("chips").innerHTML = SCN.map((s, i) => `<button aria-pressed="false" data-i="${i}">${esc(s.k)}</button>`).join("");
 $("chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) load(+b.dataset.i); });
-["payee","vpa","amt","msg","past","age","rep","usual","merchant","collect","mismatch","share","call","lang"].forEach((id) => $(id).addEventListener("input", () => { closeAll(); update(); }));
+["payee","vpa","amt","msg","past","age","rep","usual","merchant","collect","autopay","apReq","apTold","mismatch","share","call","lang"].forEach((id) => $(id).addEventListener("input", () => { closeAll(); update(); }));
 $("payBtn").addEventListener("click", pay);
 $("trustList").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-v]"); if (!b) return;
