@@ -143,6 +143,35 @@ const LANGS = {en:"English", hi:"हिन्दी", hinglish:"Hinglish", bn:"�
 const VOICE = {en:"en-IN", hi:"hi-IN", hinglish:"en-IN", bn:"bn-IN", or:"or-IN", mr:"mr-IN", ml:"ml-IN", kn:"kn-IN", ta:"ta-IN", te:"te-IN", gu:"gu-IN", pa:"pa-IN"};
 const TAG = {hinglish:"hi-Latn"};
 
+// NPCI rules: transaction limits, the end of P2P collect requests, 4 or 6-digit PIN, bank names.
+const NPCI_T = {
+ en:{pinEnter:"Enter your 4 or 6-digit UPI PIN", savedAs:"Saved as {n}", limitTx:"UPI allows up to ₹{a} in one payment here (NPCI limit).", limitDay:"This crosses today's UPI limit of ₹{a}. You can send ₹{left} more in the next 24 hours.", limitCount:"UPI allows {n} payments to people in 24 hours. Try again later.",
+   sig:{p2pCollect:"NPCI stopped payment requests from people on 1 October 2025. A request for money from a person is fake."}},
+ hi:{pinEnter:"अपना 4 या 6 अंकों का UPI PIN डालें", savedAs:"{n} नाम से सेव", limitTx:"यहाँ एक पेमेंट में UPI से ज़्यादा से ज़्यादा ₹{a} भेज सकते हैं (NPCI सीमा)।", limitDay:"इससे आज की ₹{a} की UPI सीमा पार हो जाएगी। अगले 24 घंटों में आप ₹{left} और भेज सकते हैं।", limitCount:"UPI से 24 घंटों में लोगों को {n} पेमेंट ही भेज सकते हैं। बाद में कोशिश करें।",
+   sig:{p2pCollect:"NPCI ने 1 अक्टूबर 2025 से लोगों की ओर से पैसे की रिक्वेस्ट बंद कर दी है। किसी व्यक्ति की पैसे की रिक्वेस्ट नकली है।"}},
+ bn:{pinEnter:"আপনার ৪ বা ৬ অঙ্কের UPI PIN দিন", savedAs:"{n} নামে সেভ করা", limitTx:"এখানে একটি পেমেন্টে UPI-তে সর্বোচ্চ ₹{a} পাঠানো যায় (NPCI সীমা)।", limitDay:"এতে আজকের ₹{a} UPI সীমা পেরিয়ে যাবে। পরের ২৪ ঘণ্টায় আর ₹{left} পাঠাতে পারবেন।", limitCount:"UPI-তে ২৪ ঘণ্টায় মানুষকে {n}টি পেমেন্ট পাঠানো যায়। পরে চেষ্টা করুন।",
+   sig:{p2pCollect:"NPCI ১ অক্টোবর ২০২৫ থেকে ব্যক্তির টাকার রিকোয়েস্ট বন্ধ করেছে। কোনো ব্যক্তির টাকার রিকোয়েস্ট নকল।"}},
+ ta:{pinEnter:"உங்கள் 4 அல்லது 6 இலக்க UPI PIN-ஐ உள்ளிடுங்கள்", savedAs:"{n} என சேமிக்கப்பட்டது", limitTx:"இங்கு ஒரு பரிமாற்றத்தில் UPI-ல் அதிகபட்சம் ₹{a} அனுப்பலாம் (NPCI வரம்பு).", limitDay:"இது இன்றைய ₹{a} UPI வரம்பைத் தாண்டும். அடுத்த 24 மணி நேரத்தில் இன்னும் ₹{left} அனுப்பலாம்.", limitCount:"UPI-ல் 24 மணி நேரத்தில் நபர்களுக்கு {n} பரிமாற்றங்கள் மட்டுமே. பிறகு முயற்சிக்கவும்.",
+   sig:{p2pCollect:"NPCI 2025 அக்டோபர் 1 முதல் நபர்களின் பணக் கோரிக்கைகளை நிறுத்தியது. ஒரு நபரின் பணக் கோரிக்கை போலியானது."}},
+ te:{pinEnter:"మీ 4 లేదా 6 అంకెల UPI PIN నమోదు చేయండి", savedAs:"{n}గా సేవ్ చేశారు", limitTx:"ఇక్కడ ఒక్క చెల్లింపులో UPIలో గరిష్ఠంగా ₹{a} పంపవచ్చు (NPCI పరిమితి).", limitDay:"దీనితో ఈరోజు ₹{a} UPI పరిమితి దాటుతుంది. తదుపరి 24 గంటల్లో ఇంకా ₹{left} పంపవచ్చు.", limitCount:"UPIలో 24 గంటల్లో వ్యక్తులకు {n} చెల్లింపులు మాత్రమే. తర్వాత ప్రయత్నించండి.",
+   sig:{p2pCollect:"NPCI 2025 అక్టోబర్ 1 నుండి వ్యక్తుల డబ్బు రిక్వెస్ట్‌లను ఆపేసింది. ఒక వ్యక్తి నుండి వచ్చిన డబ్బు రిక్వెస్ట్ నకిలీ."}},
+ kn:{pinEnter:"ನಿಮ್ಮ 4 ಅಥವಾ 6 ಅಂಕಿಯ UPI PIN ನಮೂದಿಸಿ", savedAs:"{n} ಎಂದು ಉಳಿಸಲಾಗಿದೆ", limitTx:"ಇಲ್ಲಿ ಒಂದು ಪಾವತಿಯಲ್ಲಿ UPI ಮೂಲಕ ಗರಿಷ್ಠ ₹{a} ಕಳುಹಿಸಬಹುದು (NPCI ಮಿತಿ).", limitDay:"ಇದರಿಂದ ಇಂದಿನ ₹{a} UPI ಮಿತಿ ದಾಟುತ್ತದೆ. ಮುಂದಿನ 24 ಗಂಟೆಗಳಲ್ಲಿ ಇನ್ನೂ ₹{left} ಕಳುಹಿಸಬಹುದು.", limitCount:"UPI ಮೂಲಕ 24 ಗಂಟೆಗಳಲ್ಲಿ ವ್ಯಕ್ತಿಗಳಿಗೆ {n} ಪಾವತಿಗಳು ಮಾತ್ರ. ನಂತರ ಪ್ರಯತ್ನಿಸಿ.",
+   sig:{p2pCollect:"NPCI 2025ರ ಅಕ್ಟೋಬರ್ 1ರಿಂದ ವ್ಯಕ್ತಿಗಳ ಹಣದ ರಿಕ್ವೆಸ್ಟ್‌ಗಳನ್ನು ನಿಲ್ಲಿಸಿದೆ. ವ್ಯಕ್ತಿಯಿಂದ ಬಂದ ಹಣದ ರಿಕ್ವೆಸ್ಟ್ ನಕಲಿ."}},
+ mr:{pinEnter:"तुमचा 4 किंवा 6 अंकी UPI PIN टाका", savedAs:"{n} नावाने सेव्ह", limitTx:"इथे एका पेमेंटमध्ये UPI ने जास्तीत जास्त ₹{a} पाठवता येतात (NPCI मर्यादा).", limitDay:"यामुळे आजची ₹{a} UPI मर्यादा ओलांडली जाईल. पुढच्या 24 तासांत आणखी ₹{left} पाठवता येतील.", limitCount:"UPI ने 24 तासांत लोकांना {n} पेमेंटच पाठवता येतात. नंतर प्रयत्न करा.",
+   sig:{p2pCollect:"NPCI ने 1 ऑक्टोबर 2025 पासून व्यक्तींच्या पैशांच्या रिक्वेस्ट बंद केल्या आहेत. व्यक्तीकडून आलेली पैशांची रिक्वेस्ट बनावट आहे."}},
+ gu:{pinEnter:"તમારો 4 અથવા 6 અંકનો UPI PIN દાખલ કરો", savedAs:"{n} નામે સેવ", limitTx:"અહીં એક ચૂકવણીમાં UPI થી વધુમાં વધુ ₹{a} મોકલી શકાય (NPCI મર્યાદા).", limitDay:"આનાથી આજની ₹{a} ની UPI મર્યાદા પાર થશે. આગામી 24 કલાકમાં તમે ₹{left} વધુ મોકલી શકો.", limitCount:"UPI થી 24 કલાકમાં લોકોને {n} ચૂકવણી જ મોકલી શકાય. પછી પ્રયાસ કરો.",
+   sig:{p2pCollect:"NPCI એ 1 ઓક્ટોબર 2025 થી વ્યક્તિઓની પૈસાની રિક્વેસ્ટ બંધ કરી છે. કોઈ વ્યક્તિની પૈસાની રિક્વેસ્ટ નકલી છે."}},
+ or:{pinEnter:"ଆପଣଙ୍କ 4 କିମ୍ବା 6 ଅଙ୍କର UPI PIN ଦିଅନ୍ତୁ", savedAs:"{n} ନାମରେ ସେଭ୍", limitTx:"ଏଠାରେ ଗୋଟିଏ ପେମେଣ୍ଟରେ UPI ରେ ସର୍ବାଧିକ ₹{a} ପଠାଇ ହେବ (NPCI ସୀମା)।", limitDay:"ଏହା ଆଜିର ₹{a} UPI ସୀମା ପାର କରିବ। ପରବର୍ତ୍ତୀ 24 ଘଣ୍ଟାରେ ଆଉ ₹{left} ପଠାଇ ପାରିବେ।", limitCount:"UPI ରେ 24 ଘଣ୍ଟାରେ ଲୋକଙ୍କୁ {n}ଟି ପେମେଣ୍ଟ ହିଁ ପଠାଇ ହେବ। ପରେ ଚେଷ୍ଟା କରନ୍ତୁ।",
+   sig:{p2pCollect:"NPCI 1 ଅକ୍ଟୋବର 2025 ରୁ ବ୍ୟକ୍ତିଙ୍କ ଟଙ୍କା ରିକ୍ୱେଷ୍ଟ ବନ୍ଦ କରିଛି। କୌଣସି ବ୍ୟକ୍ତିଙ୍କ ଟଙ୍କା ରିକ୍ୱେଷ୍ଟ ନକଲି।"}},
+ ml:{pinEnter:"നിങ്ങളുടെ 4 അല്ലെങ്കിൽ 6 അക്ക UPI PIN നൽകുക", savedAs:"{n} എന്ന് സേവ് ചെയ്തത്", limitTx:"ഇവിടെ ഒരു പണമടയ്ക്കലിൽ UPI വഴി പരമാവധി ₹{a} അയയ്ക്കാം (NPCI പരിധി).", limitDay:"ഇത് ഇന്നത്തെ ₹{a} UPI പരിധി കടക്കും. അടുത്ത 24 മണിക്കൂറിൽ ഇനി ₹{left} അയയ്ക്കാം.", limitCount:"UPI വഴി 24 മണിക്കൂറിൽ ആളുകൾക്ക് {n} പണമടയ്ക്കലുകൾ മാത്രം. പിന്നീട് ശ്രമിക്കുക.",
+   sig:{p2pCollect:"2025 ഒക്ടോബർ 1 മുതൽ വ്യക്തികളുടെ പണ റിക്വസ്റ്റുകൾ NPCI നിർത്തി. ഒരു വ്യക്തിയുടെ പണ റിക്വസ്റ്റ് വ്യാജമാണ്."}},
+ pa:{pinEnter:"ਆਪਣਾ 4 ਜਾਂ 6 ਅੰਕਾਂ ਦਾ UPI PIN ਪਾਓ", savedAs:"{n} ਨਾਂ ਨਾਲ ਸੇਵ", limitTx:"ਇੱਥੇ ਇੱਕ ਪੇਮੈਂਟ ਵਿੱਚ UPI ਨਾਲ ਵੱਧ ਤੋਂ ਵੱਧ ₹{a} ਭੇਜ ਸਕਦੇ ਹੋ (NPCI ਸੀਮਾ)।", limitDay:"ਇਸ ਨਾਲ ਅੱਜ ਦੀ ₹{a} ਦੀ UPI ਸੀਮਾ ਪਾਰ ਹੋ ਜਾਵੇਗੀ। ਅਗਲੇ 24 ਘੰਟਿਆਂ ਵਿੱਚ ₹{left} ਹੋਰ ਭੇਜ ਸਕਦੇ ਹੋ।", limitCount:"UPI ਨਾਲ 24 ਘੰਟਿਆਂ ਵਿੱਚ ਲੋਕਾਂ ਨੂੰ {n} ਪੇਮੈਂਟ ਹੀ ਭੇਜ ਸਕਦੇ ਹੋ। ਬਾਅਦ ਵਿੱਚ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+   sig:{p2pCollect:"NPCI ਨੇ 1 ਅਕਤੂਬਰ 2025 ਤੋਂ ਲੋਕਾਂ ਦੀਆਂ ਪੈਸਿਆਂ ਦੀਆਂ ਰਿਕਵੈਸਟਾਂ ਬੰਦ ਕਰ ਦਿੱਤੀਆਂ ਹਨ। ਕਿਸੇ ਵਿਅਕਤੀ ਦੀ ਪੈਸਿਆਂ ਦੀ ਰਿਕਵੈਸਟ ਨਕਲੀ ਹੈ।"}},
+ hinglish:{pinEnter:"Apna 4 ya 6-digit UPI PIN daalein", savedAs:"{n} naam se saved", limitTx:"Yahan ek payment mein UPI se zyada se zyada ₹{a} bhej sakte ho (NPCI limit).", limitDay:"Isse aaj ki ₹{a} ki UPI limit cross ho jayegi. Agle 24 ghante mein ₹{left} aur bhej sakte ho.", limitCount:"UPI se 24 ghante mein logon ko {n} payments hi bhej sakte ho. Baad mein try karo.",
+   sig:{p2pCollect:"NPCI ne 1 October 2025 se logon ki paise ki request band kar di hai. Kisi person ki paise ki request fake hai."}},
+};
+for (const l in NPCI_T) { const {sig, ...rest} = NPCI_T[l]; Object.assign(T[l], rest); Object.assign(T[l].sig, sig); }
+
 root.KavachText = T;
 root.KavachLangs = {names: LANGS, voice: VOICE, tag: (l) => TAG[l] || l};
 })(typeof window !== "undefined" ? window : globalThis);
