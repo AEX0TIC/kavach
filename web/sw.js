@@ -1,6 +1,6 @@
 /* Offline cache for the Kavach app: always tries the network first and falls
  * back to the cached copy, so the app still opens without signal. */
-const VERSION = "kavach-v20";
+const VERSION = "kavach-v21";
 const FILES = [
   "./", "index.html", "app.css", "app.js", "i18n.js", "kavach.js", "upi.js",
   "model.json", "payee_model.json", "decision_model.json", "upi_db.json", "manifest.webmanifest",

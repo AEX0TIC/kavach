@@ -736,7 +736,7 @@ async function renderOpenQr() {
   let url = location.origin + location.pathname.replace(/index\.html$/, "");
   try { const r = await fetch("__lan", {cache: "no-store"}); if (r.ok) { const j = await r.json(); if (j.url) url = j.url; } } catch (e) { /* plain static host */ }
   // 127.0.0.1 on a phone means the phone itself, so offer the hosted copy instead.
-  if (/^https?:\/\/(127\.|localhost|\[::1\])/i.test(url)) url = "https://aex0tic.github.io/kavach/";
+  if (/^https?:\/\/(127\.|localhost|\[::1\])/i.test(url)) url = "https://kavach-mu-olive.vercel.app/";
   $("openQr").hidden = false;
   $("openUrl").textContent = url;
   if (window.qrcode) { const q = qrcode(0, "M"); q.addData(url); q.make(); $("openQr").innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true}); }
