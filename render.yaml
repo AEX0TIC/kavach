@@ -1,0 +1,23 @@
+# Render: static site from the web/ folder, no build step.
+services:
+  - type: web
+    name: kavach
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: ./web
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(self), microphone=(), geolocation=()
+      - path: /sw.js
+        name: Cache-Control
+        value: public, max-age=0, must-revalidate
