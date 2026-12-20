@@ -397,6 +397,8 @@ For the payee model the answer is different: account features interact (many pay
 
 **Spoken warnings:** a risky payee is always read out with the warning and its top two reasons, and so is the *Check first* or *Stop* warning after *Pay*, in the chosen language. If the phone has no voice for that language, Kavach says so once and speaks in English; Marathi falls back to a Hindi voice first, since both use Devanagari. Speech stops the moment a screen or sheet is closed, so a spoken warning never keeps talking over the next screen.
 
+**Family guardian:** in Settings the user can name a guardian ("Rahul, son") and add their WhatsApp number; both stay on the phone. Scammers keep the victim alone ("don't tell anyone, stay on the call"), so when a *Stop* warning fires the sheet adds, and reads aloud, "Scammers tell you not to tell your family. Tell Rahul before you pay." An *Alert Rahul on WhatsApp* button sends him the payee, UPI ID, amount and the top reason with one tap, and the receipt says "Do not pay anyone until Rahul calls you back." With a guardian set, *Pay anyway* waits at least 30 seconds. The home card shows who the guardian is, so the protection is visible. Without a guardian the sheet keeps *Ask family first*. In Paytm the alert would be a push notification to the guardian's own app; the demo uses WhatsApp so it needs no server.
+
 **A caller coaching the victim:** the Stop warning says in a highlighted line that someone on the phone telling you to wait and press Pay is a scammer, and *Pay anyway* waits 30 seconds instead of 10 while a call is on.
 
 A non-payment QR shows *Invalid QR* and goes no further. The first scan of any person or shop speaks their name. The language button switches all 12 languages, including the spoken voice where the phone has one.
@@ -444,7 +446,7 @@ python upi_db.py             # writes the demo directory web/upi_db.json
 ```bash
 node --test                                 # 48 engine tests: models, fusion, QR parsing, NPCI rules, AutoPay, fuzzing, properties, languages, speed
 python tests/parity.py                      # phone engine vs scikit-learn on 4,838 messages (needs scikit-learn)
-node tests/e2e.js                           # 73 checks in headless Chrome: every flow, NPCI limits, AutoPay, injection attempts, all 12 languages
+node tests/e2e.js                           # 81 checks in headless Chrome: every flow, NPCI limits, AutoPay, family guardian, injection attempts, all 12 languages
 python tests/smoke.py                       # serves web/ on a spare port and loads every page and file
 python tests/smoke.py https://<your-site>   # the same checks on the hosted copy, after each deploy
 ```
@@ -461,7 +463,7 @@ python tests/smoke.py https://<your-site>   # the same checks on the hosted copy
 | Server | `../`, encoded traversal, `.git`, `.cert`, source files, POST/PUT | All refused |
 | NPCI rules | Limits per payment, per day and per category, 20-a-day count, collect requests from people, 4 or 6-digit PIN | All enforced, edges exact (₹1,00,000 allowed, ₹1,00,001 refused) |
 | AutoPay | Reading mandate links, genuine mandates (gym, electricity, streaming, SIP), refund and "₹1" mandate tricks, mandates from people, the per-payment limit and PIN-free debit limits | Genuine ones safe, every trick caught |
-| End to end | Pay, PIN, receipt, history after reload, report and delete confirmations, NPCI limits and bank names, AutoPay approve and Stop, Stop flow, 12 languages | 73/73 |
+| End to end | Pay, PIN, receipt, history after reload, report and delete confirmations, NPCI limits and bank names, AutoPay approve and Stop, family guardian alert, Stop flow, 12 languages | 81/81 |
 | Speed | Budget phone: 6× slower CPU, 1.6 Mbps, 150 ms latency | 0.7 ms per message check; first visit 7.5 s, then 0.35 s; opens offline |
 
 The first visit is mostly downloading 1 MB of uncompressed files; static hosts that compress (Netlify, Cloudflare Pages) send about a third of that.
