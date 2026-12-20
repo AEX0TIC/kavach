@@ -55,6 +55,9 @@ svg{width:24px;height:24px;flex:none}
 .bar{display:flex;align-items:center;gap:8px;min-height:60px;padding:env(safe-area-inset-top) 12px 0;flex:none}
 .bar>b{font-size:18px}
 .body{flex:1;overflow:auto;padding:4px 18px 24px;display:flex;flex-direction:column;gap:14px}
+/* Items keep their size so a long screen scrolls instead of squeezing them (the People row shrank to nothing). */
+.body>*{flex-shrink:0}
+.body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .logo{display:flex;align-items:center;gap:6px;color:var(--blue);margin-right:auto;padding-left:6px}
 .logo b{font-size:20px;font-weight:800}
 .ib{min-width:44px;height:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--ink)}
