@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif">
+  <rect width="960" height="420" rx="18" fill="#ffffff" stroke="#e4e7ee"/>
+  <text x="40" y="40" font-size="20" font-weight="700" fill="#101828">Scams caught vs false alarms, six model families</text>
+  <text x="40" y="64" font-size="14" fill="#5d6679">Same features, same held-out patterns. Top left is best.</text>
+
+  <!-- grid -->
+  <g stroke="#eef0f4" stroke-width="1">
+    <line x1="90" y1="88.4" x2="880" y2="88.4"/>
+    <line x1="90" y1="159.5" x2="880" y2="159.5"/>
+    <line x1="90" y1="230.5" x2="880" y2="230.5"/>
+    <line x1="90" y1="301.6" x2="880" y2="301.6"/>
+  </g>
+  <line x1="90" y1="330" x2="880" y2="330" stroke="#c9ced8"/>
+  <g font-size="13" fill="#5d6679" text-anchor="end">
+    <text x="80" y="92.4">0.95</text>
+    <text x="80" y="163.5">0.90</text>
+    <text x="80" y="234.5">0.85</text>
+    <text x="80" y="305.6">0.80</text>
+  </g>
+  <g font-size="13" fill="#5d6679" text-anchor="middle">
+    <text x="90" y="350">0%</text>
+    <text x="242" y="350">5%</text>
+    <text x="394" y="350">10%</text>
+    <text x="546" y="350">15%</text>
+    <text x="698" y="350">20%</text>
+    <text x="850" y="350">25%</text>
+  </g>
+  <text x="485" y="380" font-size="14" fill="#5d6679" text-anchor="middle">False alarms on normal messages</text>
+  <text x="26" y="209" font-size="14" fill="#5d6679" text-anchor="middle" transform="rotate(-90 26 209)">Recall (scams caught)</text>
+
+  <!-- other models -->
+  <g fill="#8b93a7" stroke="#ffffff" stroke-width="2">
+    <circle cx="251" cy="236.2" r="7"/>
+    <circle cx="825.3" cy="88.4" r="7"/>
+    <circle cx="703.8" cy="261.8" r="7"/>
+    <circle cx="144.7" cy="291.6" r="7"/>
+    <circle cx="293.6" cy="244.7" r="7"/>
+  </g>
+  <g font-size="13.5" fill="#5d6679">
+    <text x="190" y="226" text-anchor="end">Logistic regression</text>
+    <line x1="194" y1="228" x2="244" y2="235" stroke="#c9ced8"/>
+    <text x="306" y="249">Neural network</text>
+    <text x="813" y="80" text-anchor="end">Linear SVM</text>
+    <text x="716" y="266">Naive Bayes</text>
+    <text x="158" y="296">Random forest (too big for a phone)</text>
+  </g>
+
+  <!-- current -->
+  <circle cx="235.8" cy="172.3" r="10" fill="#1a2fb8" stroke="#ffffff" stroke-width="2.5"/>
+  <text x="252" y="168" font-size="15" font-weight="700" fill="#101828">Calibrated SGD (used)</text>
+  <text x="252" y="186" font-size="13" fill="#5d6679">0.891 recall · 4.8% false alarms · 359 KB</text>
+
+  <text x="40" y="404" font-size="12" fill="#8b93a7">Source: model/compare_models.py → model/compare_results.json</text>
+</svg>

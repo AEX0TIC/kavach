@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 200" width="960" height="200" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif">
+  <rect width="960" height="200" rx="18" fill="#ffffff" stroke="#e4e7ee"/>
+  <g>
+    <rect x="24" y="24" width="210" height="152" rx="14" fill="#f4f5f8"/>
+    <text x="44" y="58" font-size="15" fill="#5d6679">Precision</text>
+    <text x="44" y="110" font-size="46" font-weight="700" fill="#101828">0.92</text>
+    <text x="44" y="142" font-size="15" fill="#5d6679">was <tspan text-decoration="line-through">0.80</tspan></text>
+    <text x="44" y="162" font-size="13" fill="#5d6679">flags that are real scams</text>
+  </g>
+  <g>
+    <rect x="258" y="24" width="210" height="152" rx="14" fill="#f4f5f8"/>
+    <text x="278" y="58" font-size="15" fill="#5d6679">Recall</text>
+    <text x="278" y="110" font-size="46" font-weight="700" fill="#101828">0.89</text>
+    <text x="278" y="142" font-size="15" fill="#5d6679">was <tspan text-decoration="line-through">0.88</tspan></text>
+    <text x="278" y="162" font-size="13" fill="#5d6679">scams it catches</text>
+  </g>
+  <g>
+    <rect x="492" y="24" width="210" height="152" rx="14" fill="#f4f5f8"/>
+    <text x="512" y="58" font-size="15" fill="#5d6679">False alarms</text>
+    <text x="512" y="110" font-size="46" font-weight="700" fill="#101828">4.8%</text>
+    <text x="512" y="142" font-size="15" fill="#5d6679">was <tspan text-decoration="line-through">27.3%</tspan></text>
+    <text x="512" y="162" font-size="13" fill="#5d6679">on held-out wordings</text>
+  </g>
+  <g>
+    <rect x="726" y="24" width="210" height="152" rx="14" fill="#e8f0fe"/>
+    <text x="746" y="58" font-size="15" fill="#0b3a9c" font-weight="600">Real SMS false alarms</text>
+    <text x="746" y="110" font-size="46" font-weight="700" fill="#0b3a9c">0.05%</text>
+    <text x="746" y="142" font-size="15" fill="#5d6679">was <tspan text-decoration="line-through">54.0%</tspan></text>
+    <text x="746" y="162" font-size="13" fill="#5d6679">2 of 4,027 never-seen SMS</text>
+  </g>
+</svg>
