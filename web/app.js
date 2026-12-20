@@ -440,7 +440,6 @@ function openScamHelp(p) {
   $("hRepAsk").hidden = true;
   $("hRepBtn").hidden = !p || p.reported;
   $("hRepDone").hidden = !p || !p.reported;
-  $("hsList").classList.remove("pick"); $("hsHint").hidden = true;
   if ($("sHist").classList.contains("on")) renderHist();
   $("scamHelp").classList.add("on");
   speak(x.helpP, L, T.en.helpP);
@@ -462,17 +461,9 @@ function renderHist() {
       + `</li>`;
   }).join("");
 }
-$("bHist").addEventListener("click", () => { delAsk = null; $("hsList").classList.remove("pick"); $("hsHint").hidden = true; renderHist(); show("sHist"); });
-$("hsScam").addEventListener("click", () => {
-  if (payHist.length === 0) { openScamHelp(null); return; }
-  if (payHist.length === 1) { openScamHelp(payHist[0]); return; }
-  // Several payments: ask which one, then open the help for it.
-  $("hsList").classList.add("pick"); $("hsHint").hidden = false;
-  speak(t().histPick, L, T.en.histPick);
-  $("hsHint").scrollIntoView({block: "start", behavior: "smooth"});
-});
+$("bHist").addEventListener("click", () => { delAsk = null; renderHist(); show("sHist"); });
 $("hsList").addEventListener("click", (e) => {
-  const rep = e.target.closest(".hrep"), li = e.target.closest("li");
+  const rep = e.target.closest(".hrep");
   const del = e.target.closest(".hdel"), yes = e.target.closest(".hdelyes"), no = e.target.closest(".hdelno");
   if (del) {   // ask first: deleting cannot be undone
     delAsk = payHist[+del.dataset.i].ref; renderHist();
@@ -484,7 +475,6 @@ $("hsList").addEventListener("click", (e) => {
     delAsk = null; renderHist();
   }
   else if (rep) openScamHelp(payHist[+rep.dataset.i]);
-  else if (li && $("hsList").classList.contains("pick")) openScamHelp(payHist[+li.dataset.i]);
 });
 $("hRepBtn").addEventListener("click", () => {
   const p = helpPay; if (!p) return;

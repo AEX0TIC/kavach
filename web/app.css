@@ -217,12 +217,8 @@ svg{width:24px;height:24px;flex:none}
 .verdict p{margin:0;font-size:15px}
 .verdict .kept{font-size:12.5px;color:var(--mute)}
 .coach{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#fff4e2;border-left:4px solid var(--amber);font-weight:650;font-size:14.5px;color:var(--ink)}
-.btn.danger{background:var(--red)}
-.btn.danger svg{width:22px;height:22px;color:#fff}
-.pickhint{margin:0;padding:10px 12px;border-radius:12px;background:#fff4e2;font-weight:650;font-size:14.5px;text-align:center}
 .hist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .hist li{background:var(--card);border-radius:var(--r);box-shadow:0 1px 2px rgba(16,24,40,.06);padding:12px 14px;display:grid;gap:8px}
-.hist.pick li{box-shadow:inset 0 0 0 2px var(--red);cursor:pointer}
 .hrow{display:flex;align-items:center;gap:12px;text-align:left;width:100%}
 .hrow .av{width:42px;height:42px;border-radius:50%;background:#fde7c8;color:#7a4b00;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
 .hm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
