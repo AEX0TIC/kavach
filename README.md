@@ -276,7 +276,7 @@ For the payee model the answer is different: account features interact (many pay
 
 **Payment history:** every demo payment is kept on the phone, so the list survives closing the app. The history screen has a large *I've been scammed* button and one on each payment. Someone who realises an hour later still finds the payment there, taps it, and gets 1930, the website and the complaint text for that exact payment. With several payments, Kavach asks which one. Each payment shows whether it was paid after a warning and whether it was already reported. Each payment also has *Delete*, which asks *Delete this payment from your history?* before removing it.
 
-Speech stops the moment a screen or sheet is closed, so a spoken warning never keeps talking over the next screen.
+**Spoken warnings:** a risky payee is always read out with the warning and its top two reasons, and so is the *Check first* or *Stop* warning after *Pay*, in the chosen language. If the phone has no voice for that language, Kavach says so once and speaks in English; Marathi falls back to a Hindi voice first, since both use Devanagari. Speech stops the moment a screen or sheet is closed, so a spoken warning never keeps talking over the next screen.
 
 **A caller coaching the victim:** the Stop warning says in a highlighted line that someone on the phone telling you to wait and press Pay is a scammer, and *Pay anyway* waits 30 seconds instead of 10 while a call is on.
 
