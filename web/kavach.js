@@ -1,6 +1,6 @@
 /* Kavach risk engine — runs fully on-device (no message text leaves the phone).
  *
- * 1. Message model: multilingual char n-gram TF-IDF + logistic regression
+ * 1. Message model: multilingual char n-gram TF-IDF + calibrated linear model (SGD, Platt-scaled)
  *    (trained in model/train.py) -> P(scam) and the scam playbook.
  * 2. Transaction signals Paytm already has at the pay screen.
  * 3. Payee model: gradient-boosted trees (model/train_payee.py) score the

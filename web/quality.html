@@ -103,7 +103,7 @@ ul{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
 
 <section class="panel" aria-labelledby="h7">
   <h2 id="h7">Other model families tried</h2>
-  <p class="sub">Same features, same held-out patterns. Kavach keeps logistic regression: it is tied for the best balance, needs no extra code on the phone, and its weights can be read and explained. Random forest makes fewer false alarms but misses more scams and is many times larger.</p>
+  <p class="sub">Same features, same held-out patterns. Kavach uses SGD with modified Huber loss, calibrated to a probability: it catches more scams than logistic regression with fewer false alarms, it is still a linear model, so it needs no extra code on the phone, and its weights can be read and explained. Random forest makes fewer false alarms but misses more scams and is many times larger.</p>
   <div class="wrap"><table id="cmpT"></table></div>
 </section>
 
