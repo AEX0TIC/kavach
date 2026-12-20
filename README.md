@@ -11,7 +11,7 @@
 ![No build step](https://img.shields.io/badge/build%20step-none-5d6679?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-5d6679?style=flat-square)
 
-**[Open it live](https://aex0tic.github.io/kavach/)** · **[Run it](#run-it)** · **[How it works](#how-it-works)** · **[Results](#model-results)** · **[Tests](#tests)** · **[About me](#about-me)**
+**[Open it live](https://kavach-mu-olive.vercel.app/)** · **[Run it](#run-it)** · **[How it works](#how-it-works)** · **[Results](#model-results)** · **[Tests](#tests)** · **[About me](#about-me)**
 
 </div>
 
@@ -27,11 +27,11 @@ Kavach runs at the moment a user taps **Pay**. It reads the message that set up 
 
 <table>
   <tr>
-    <td width="170"><img src="docs/open-on-phone.svg" alt="QR code for https://aex0tic.github.io/kavach/" width="160"></td>
+    <td width="170"><img src="docs/open-on-phone.svg" alt="QR code for https://kavach-mu-olive.vercel.app/" width="160"></td>
     <td>
-      <b>Scan with your phone camera</b>, or open <a href="https://aex0tic.github.io/kavach/">aex0tic.github.io/kavach</a>.<br><br>
+      <b>Scan with your phone camera</b>, or open <a href="https://kavach-mu-olive.vercel.app/">kavach-mu-olive.vercel.app</a>.<br><br>
       It runs fully in the browser over https, so the camera scanner works. Add it to the home screen to use it like an app, offline too.<br><br>
-      To try the scanner, open the <a href="https://aex0tic.github.io/kavach/qr.html">test QR codes</a> on a laptop and scan them from the phone.
+      To try the scanner, open the <a href="https://kavach-mu-olive.vercel.app/qr.html">test QR codes</a> on a laptop and scan them from the phone.
       No real money moves.
     </td>
   </tr>
@@ -472,7 +472,7 @@ It is a static site with no build step: every host just serves the `web/` folder
 | **GitHub Pages** | *Settings → Pages → Source: GitHub Actions* | `.github/workflows/pages.yml` (tests, then deploys `web`) |
 | **Any other host** | Upload the `web/` folder, or the whole repo | the root `index.html` forwards to `web/` |
 
-Live copy: **https://aex0tic.github.io/kavach/**. The end-to-end suite passes against it (`node tests/e2e.js https://aex0tic.github.io/kavach/`), and run the same command against any new host's link to check it.
+Live copy: **https://kavach-mu-olive.vercel.app/** (Vercel), mirrored at https://aex0tic.github.io/kavach/ (GitHub Pages). The end-to-end suite passes against both (`node tests/e2e.js https://kavach-mu-olive.vercel.app/`), and run the same command against any new host's link to check it.
 
 Retrain the model:
 
