@@ -142,6 +142,34 @@ function serve() {
   check(await js(`return JSON.parse(localStorage.getItem("kavach.history")).length`) === 0, "Yes deletes it");
   check(await js(`return !document.getElementById("hsEmpty").hidden`), "empty history message shown");
 
+  console.log("\nNPCI rules: bank name, limits, 4 or 6-digit PIN");
+  await fresh();
+  await click('#people [data-v="hemlata.shah62@oksbi"]'); await sleep(500);
+  check(await js(`return document.getElementById("aName").textContent`) === "Hemlata Shah", "pay screen shows the bank's name, not the nickname");
+  check(/Mummy/.test(await js(`return document.getElementById("aVpa").textContent`)), "the nickname is only a hint ('Saved as Mummy')");
+  const setAmt = (v) => js(`const a = document.getElementById("aAmt"); a.value = "${v}"; a.dispatchEvent(new Event("input", {bubbles: true}))`);
+  await setAmt("150000");
+  check(!(await js(`return document.getElementById("aLimit").hidden`)) && await js(`return document.getElementById("aPay").disabled`),
+    "₹1,50,000 to a person: NPCI limit shown, Pay disabled");
+  check(/1,00,000/.test(await js(`return document.getElementById("aLimit").textContent`)), "and the message names the ₹1,00,000 limit");
+  await setAmt("100000");
+  check(await js(`return document.getElementById("aLimit").hidden && !document.getElementById("aPay").disabled`), "exactly ₹1,00,000 is allowed");
+  await setAmt("60000");
+  await click("#aPay"); await sleep(1100);
+  if (await on("sheet")) { await js(`document.getElementById("bPay").disabled = false`); await click("#bPay"); await sleep(300); }
+  for (const k of "12345") await click(`#pinKeys [data-k="${k}"]`);
+  check(await js(`return document.querySelectorAll("#pinDots i").length === 6 && document.querySelector("#pinKeys .ok").disabled`), "5 digits: six dots, OK still disabled");
+  await click('#pinKeys [data-k="6"]');
+  check(!(await js(`return document.querySelector("#pinKeys .ok").disabled`)), "6-digit PIN accepted");
+  await click('#pinKeys [data-k="ok"]'); await sleep(1500);
+  check(await on("done"), "payment of ₹60,000 completes");
+  check(JSON.parse(await js(`return localStorage.getItem("kavach.history")`))[0].name === "Hemlata Shah", "history keeps the bank's name");
+  await js(`document.getElementById("doneHome").click()`); await sleep(500);
+  await click('#people [data-v="hemlata.shah62@oksbi"]'); await sleep(500);
+  await setAmt("50000");
+  const day = await js(`return document.getElementById("aLimit").textContent`);
+  check(/40,000/.test(day) && await js(`return document.getElementById("aPay").disabled`), "₹50,000 more the same day: daily limit, ₹40,000 left");
+
   console.log("\nScam payment is stopped");
   await fresh();
   await click("#bId"); await sleep(300);
