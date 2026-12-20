@@ -259,8 +259,8 @@ function assess(amount, message) {
   if (paidLog[cur.upi.vpa]) b.tx.pastPaymentsToPayee += paidLog[cur.upi.vpa].n;
   return {b, r: Kavach.assess(MODEL, b.tx)};
 }
-function reasons(r, b) {
-  const out = [], x = t();
+function reasons(r, b, lang) {
+  const out = [], x = T[lang || L];
   const parts = [...r.parts].sort((p, q) => q.value - p.value);
   for (const p of parts) {
     if (p.value <= 0.3) continue;
@@ -283,15 +283,32 @@ function reasons(r, b) {
 let voices = [];
 function loadVoices() { try { voices = speechSynthesis.getVoices(); } catch (e) { voices = []; } }
 if ("speechSynthesis" in window) { loadVoices(); speechSynthesis.addEventListener("voiceschanged", loadVoices); }
+// Marathi is written in Devanagari, so a Hindi voice can read it when the phone has no Marathi voice.
+const VOICE_ALT = {mr: "hi-IN", hinglish: "hi-IN"};
+const voiceFor = (want) => voices.find((x) => x.lang.replace("_", "-") === want) || voices.find((x) => x.lang.slice(0, 2) === want.slice(0, 2));
+let noVoiceTold = {};
 function speak(text, lang, enText) {
   if (!("speechSynthesis" in window)) return;
+  if (!voices.length) loadVoices();
   const want = LG.voice[lang] || "en-IN";
-  const v = voices.find((x) => x.lang.replace("_", "-") === want) || voices.find((x) => x.lang.slice(0, 2) === want.slice(0, 2));
-  // No voice for this language on the device: say it in Indian English instead.
-  const useLang = v ? lang : "en";
-  const u = new SpeechSynthesisUtterance(useLang === lang ? text : (enText || fill(T.en.speakPay, {n: cur ? cur.name : ""})));
-  u.lang = v ? v.lang : "en-IN"; if (v) u.voice = v; u.rate = 0.95;
+  const v = voiceFor(want) || (VOICE_ALT[lang] && voiceFor(VOICE_ALT[lang]));
+  let say = text, tag = v ? v.lang : want;
+  // Voices not loaded yet (common on the first tap on Android): ask for the language by tag
+  // and let the phone pick its voice. Only fall back to English when the phone has no voice for it.
+  if (!v && voices.length && lang !== "en") {
+    say = enText || fill(T.en.speakPay, {n: cur ? cur.name : ""}); tag = "en-IN";
+    if (!noVoiceTold[lang]) { noVoiceTold[lang] = true; toast(t().noVoice); }
+  }
+  const u = new SpeechSynthesisUtterance(say);
+  u.lang = tag; u.rate = 0.95;
+  if (v) { try { u.voice = v; } catch (e) { /* lang alone still picks a voice */ } }
   try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* no speech */ }
+}
+// Reads a warning out loud: the headline and the top reasons, in the chosen language.
+function speakWarning(head, headEn, r, b) {
+  const why = reasons(r, b).slice(0, 2), whyEn = reasons(r, b, "en").slice(0, 2);
+  const join = (h, w) => [h].concat(w).join(". ").replace(/([.!?।])\./g, "$1");
+  speak(join(head, why), L, join(headEn, whyEn));
 }
 function announce() {
   if (seen[cur.upi.vpa]) return;
@@ -309,7 +326,12 @@ function openPayee(upi, opts) {
   // A message checked or shared just before counts already on the payee screen.
   const {r, b} = assess(upi.amount || 0, pendingMsg);
   cur.pre = {r, b};
-  announce();
+  // A risky payee is always read out with the warning; a normal one only by name, the first time.
+  if (r.level !== "safe") {
+    seen[upi.vpa] = true; store.set("seen", seen);
+    const x = t(), k = r.level === "block" ? "warnBlock" : "warnCaution";
+    speakWarning(fill(x.speakPay, {n: name}) + ". " + x[k], fill(T.en.speakPay, {n: name}) + ". " + T.en[k], r, b);
+  } else announce();
   // Saved contact and nothing wrong: straight to the amount.
   if (contact && r.level === "safe") { openAmount(false); return; }
   renderPayee();
@@ -605,6 +627,7 @@ $("aPay").addEventListener("click", () => {
     $("bCancel").onclick = () => finish(x.doneCancel, x.doneCancelP, "stop");
     $("bPay").onclick = paid;
     $("sheet").classList.add("on");
+    speakWarning(x.title[r.level], T.en.title[r.level], r, b);
     if (navigator.vibrate && r.level === "block") navigator.vibrate([80, 60, 80]);
   }, 700);
 });
