@@ -76,6 +76,7 @@
     base: -3.2,
     message: 1.0,            // multiplied by logit(P(scam)), clipped
     collect: 1.6,            // pull request: user is being asked to approve a debit
+    p2pCollect: 3.5,         // collect request from a person: NPCI stopped these on 1 Oct 2025, so it is fake
     newPayee: 0.8,
     youngPayee: 1.1,         // VPA created in the last 7 days
     reports: 0.55,           // per log2(1+community reports)
@@ -100,7 +101,11 @@
 
     if (msg) add("message", W.message * Math.max(-3, Math.min(4, logit(Math.min(0.995, Math.max(0.005, msg.pScam))))),
       { p: msg.pScam, type: msg.type });
-    add("collect", tx.isCollect ? W.collect : 0);
+    // NPCI ended person-to-person collect requests on 1 Oct 2025 (NPCI/UPI/OC/220/2025-26). Only
+    // verified merchants may still send them, so a "request" from a person cannot be genuine.
+    const p2pCollect = tx.isCollect && tx.payeeIsMerchant === false;
+    add("p2pCollect", p2pCollect ? W.p2pCollect : 0);
+    add("collect", tx.isCollect && !p2pCollect ? W.collect : 0);
     // Trusted: paid 3+ times, or the user tapped "This is safe" on an earlier warning.
     // Trust lowers the score but never switches checks off: strong signals together
     // (collect request, screen sharing, live call, scam reports) still reach "Stop".
