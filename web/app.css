@@ -47,6 +47,9 @@ svg{width:24px;height:24px;flex:none}
   .act.upl{background:var(--blue);color:#fff}
   .act.upl small{color:#dbe6ff}
   .app.drag .act.upl{outline:3px dashed var(--blue2);outline-offset:3px}
+  /* Laptop phone frame: scroll with the wheel or trackpad, no scrollbar (phones show their own thin overlay one). */
+  .app *{scrollbar-width:none}
+  .app *::-webkit-scrollbar{display:none}
 }
 
 /* ---------- screens ---------- */
