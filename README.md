@@ -47,26 +47,27 @@ Kavach runs at the moment a user taps **Pay**. It reads the message that set up 
 
 1. [The problem](#the-problem)
 2. [How it works](#how-it-works)
-3. [Three steps, not a block](#three-steps-not-a-block)
-4. [The signals](#the-signals)
-5. [Checking the QR](#checking-the-qr)
-6. [NPCI rules](#npci-rules)
-7. [UPI AutoPay](#upi-autopay)
-8. [Payee model: mule accounts](#payee-model-mule-accounts)
-9. [Demo UPI directory](#demo-upi-directory)
-10. [False alarms and trusted payees](#false-alarms-and-trusted-payees)
-11. [Model quality page](#model-quality-page)
-12. [Training data](#training-data)
-13. [Model results](#model-results)
-14. [Why a calibrated linear model](#why-a-calibrated-linear-model)
-15. [Privacy](#privacy)
-16. [The app](#the-app)
-17. [Run it](#run-it)
-18. [Tests](#tests)
-19. [Files](#files)
-20. [Pilot (45 days)](#pilot-45-days)
-21. [Limitations](#limitations)
-22. [About me](#about-me)
+3. [The decision model](#the-decision-model)
+4. [Three steps, not a block](#three-steps-not-a-block)
+5. [The signals](#the-signals)
+6. [Checking the QR](#checking-the-qr)
+7. [NPCI rules](#npci-rules)
+8. [UPI AutoPay](#upi-autopay)
+9. [Payee model: mule accounts](#payee-model-mule-accounts)
+10. [Demo UPI directory](#demo-upi-directory)
+11. [False alarms and trusted payees](#false-alarms-and-trusted-payees)
+12. [Model quality page](#model-quality-page)
+13. [Training data](#training-data)
+14. [Model results](#model-results)
+15. [Why a calibrated linear model](#why-a-calibrated-linear-model)
+16. [Privacy](#privacy)
+17. [The app](#the-app)
+18. [Run it](#run-it)
+19. [Tests](#tests)
+20. [Files](#files)
+21. [Pilot (45 days)](#pilot-45-days)
+22. [Limitations](#limitations)
+23. [About me](#about-me)
 
 </details>
 
@@ -94,7 +95,7 @@ flowchart LR
     A["1 · QR checks<br/>valid UPI QR, QR name vs bank name,<br/>shop code, look-alike letters"] --> F
     B["2 · Payee model<br/>gradient-boosted trees<br/>14 account features → P(mule)"] --> F
     C["3 · Message model<br/>char n-gram TF-IDF + calibrated SGD<br/>→ P(scam) and scam type<br/>+ call, screen share, amount, collect"] --> F
-    F["4 · Fusion<br/>log-odds sum → one risk score"] --> S
+    F["4 · Decision model<br/>trained logistic regression,<br/>stacked on 2 and 3 → one risk score"] --> S
     S["5 · Safe / Check first / Stop<br/>top reasons in 12 languages, spoken"]
 
     classDef input fill:#f4f5f8,stroke:#c9ced8,color:#101828
@@ -111,10 +112,28 @@ flowchart LR
 | 2. Payee model | Scores the account being paid from how money moves through it: see [payee model](#payee-model-mule-accounts). |
 | 3. Message model | Multilingual char n-gram (2–4, word-bounded) TF-IDF + a linear classifier (SGD, modified Huber loss, calibrated to a probability). One model reads English, Hinglish, Hindi, Bengali, Odia, Marathi, Malayalam, Kannada, Tamil, Telugu, Gujarati and Punjabi, because character n-grams don't need a tokenizer per language. Two heads: P(scam), and the scam type (fake KYC, digital arrest, refund/collect trick, prize fee, task job, guaranteed returns, power-cut threat, parcel/customs, sent-by-mistake, fake customer care). |
 | | Plus facts the payment app already has: see [the signals](#the-signals). |
-| 4. Fusion | Each signal adds or subtracts log-odds; the sum goes through a sigmoid to give one risk score. |
+| 4. Decision model | A third model, trained on simulated payment sessions, weighs the two models' outputs and every signal into one risk score: see [the decision model](#the-decision-model). |
 | 5. Explain | The step, plus the top reasons in plain words, in any of the 12 languages, also spoken aloud (the phone's own text-to-speech voice for that language). |
 
-Both models are trained in Python (scikit-learn) and exported as JSON (`web/model.json`, `web/payee_model.json`). `web/kavach.js` is an exact JavaScript port of the TF-IDF, the linear model and the tree ensemble, so the score in the browser matches Python to within 0.0001. Nothing is sent to a server to score a payment.
+All three models are trained in Python (scikit-learn and NumPy) and exported as JSON (`web/model.json`, `web/payee_model.json`, `web/decision_model.json`). `web/kavach.js` is an exact JavaScript port of the TF-IDF, the linear models and the tree ensemble, so the score in the browser matches Python to within 0.0001. Nothing is sent to a server to score a payment.
+
+## The decision model
+
+Kavach's verdict comes from a trained model, not from hand-set rules. The rules only measure signals (is the QR name the bank name, is a call on, is this a collect request from a person); the **decision model** learns how much each one counts, together with the text model's P(scam) and the payee model's P(mule). Without the models Kavach gives no verdict at all: the engine refuses to score, and there is no hand-set fallback.
+
+- **What it is:** a logistic regression stacked on the text and payee models (stacked generalisation), with sign constraints: a warning sign can only raise the risk and trust can only lower it, so a scammer cannot lower the score by adding a sign. Each reason on the warning screen is one learned weight times one measured signal, so every verdict can be explained.
+- **What it learned from:** 40,000 simulated payment sessions (`model/session_sim.py`), tested on 20,000 more drawn with another seed. Scam sessions follow 13 published playbooks (KYC, digital arrest, refund, fake care, task job, investment, swapped sticker, power cut, AutoPay tricks, fees, quiet mule, account takeover) and show only some of their signs; a quarter leave no message and use an account not yet known, as call-only scams on fresh accounts do. Normal sessions include payments that look risky: paying an electrician during a call, a first rent payment, family helping over screen sharing.
+- **Real model outputs as inputs:** the text-model input is its out-of-fold score on real and template messages (whole templates held out), and the payee-model input is its score on simulated accounts it never saw. So the decision model learns how far to trust each model as it really behaves.
+
+| On 20,000 unseen sessions | Learned decision model | Old hand-set weights |
+|---|---|---|
+| AUC | **0.978** | 0.969 |
+| Scams stopped (Stop) | **83.8%** | 73.3% |
+| Scams flagged (Check first or Stop) | **91.0%** | 88.1% |
+| Normal payments flagged | **3.5%** | 4.9% |
+| Normal payments stopped | 0.96% | 0.89% |
+
+It is hardest on scams with few signs: quiet mule accounts (59% stopped), task jobs (65%) and investment scams (66%), where the money goes to a careful account and no call or QR trick is involved. Retraining (`python model/train_decision.py`) gives the same file byte for byte. These numbers are on simulated sessions; the pilot retrains the model on labelled Paytm outcomes.
 
 ## Three steps, not a block
 
@@ -136,34 +155,32 @@ The *How Kavach decides* page shows the step ladder next to the phone so a judge
 
 ## The signals
 
-Weights are in log-odds. A positive weight pushes towards *Stop*; a negative one pulls back towards *Safe*. Base value is −3.2, so a payment with no signals at all scores about 0.04.
+Weights are learned by the [decision model](#the-decision-model) and are in log-odds. A positive weight pushes towards *Stop*; a negative one pulls back towards *Safe*. The learned base value is −2.67, so a payment with no signals at all scores about 0.07.
 
-| Signal | Weight | Why it matters |
+| Signal | Learned weight | Why it matters |
 |---|---|---|
-| Message model (log-odds of P(scam)) | × 1.0 | What the message is asking for |
-| Payee model (log-odds of P(mule), clipped to −1…4) | × 0.8 | How money moves through the account. Replaces the UPI-ID-age and reports rows below when available |
-| QR name differs from the bank-verified name | +1.8 | Swapped stickers and fake "official" QRs |
-| Shop QR (merchant code) on a personal account | +1.2 | A pasted-over shop sticker |
-| QR or note says you will *receive* money | +1.6 | Paying a QR always sends money out |
-| Unknown UPI handle (not a known bank or app) | +0.8 | Made-up handles in hand-crafted QRs |
-| Look-alike letters (Cyrillic or Greek) in the UPI ID or name | +1.5 | `рaytm` with a Cyrillic р looks like `paytm` |
-| Collect request from a person | +3.5 | NPCI stopped person-to-person collect requests on 1 Oct 2025, so one from a person cannot be genuine |
-| Collect request from a verified merchant (money leaves when you approve) | +1.6 | The "refund" trick: you are asked to *approve* a request to *receive* money |
-| AutoPay set up by a person | +3.0 | AutoPay is for registered merchants; a person asking you to approve one is a scam |
-| AutoPay with *receive*, *refund* or *cashback* wording | +2.4 | Replaces the QR row above on a mandate: approving lets them take money again and again |
-| AutoPay cap ten times or more what the note or message said (and ₹2,000 or more) | +1.8 | "Approve ₹1 to verify" on a mandate that can take ₹15,000 |
-| AutoPay that reached the user as a link or request | +1.2 | Real ones start in the company's own app or website |
-| First payment to this payee | +0.8 | Scams almost always go to a new payee |
-| UPI ID created recently | +1.1 | Mule accounts are fresh |
-| Community scam reports on the UPI ID | +0.55 × log₂(1 + reports) | Grows slowly so one false report can't block a shop |
-| Amount far above the user's usual payment | +0.9 | Scammers push for large one-off amounts |
-| User is on a call while paying | +1.4 | Digital arrest and fake customer care run on live calls |
-| Screen-sharing app running | +2.2 | Strongest single sign: no real bank needs your screen |
-| "Official" name (bank, police, TRAI…) on a personal UPI ID | +1.2 | Real institutions don't take payments to `name1234@upi` |
-| Late night | +0.4 | Weak on its own, adds up with others |
-| Trusted payee (paid 3+ times, or marked safe by the user) | −2.0 | Your chaiwala, your landlord, your family |
-
-The weights in `web/kavach.js` are hand-set starting values; the pilot would learn them from real outcomes (logistic regression over the same features, with the message score as one input).
+| Message model (log-odds of P(scam), clipped to −3…4) | × 0.92 | What the message is asking for |
+| Payee model (log-odds of P(mule), clipped to −1…4) | × 1.66 | How money moves through the account. Replaces the UPI-ID-age and reports rows below when available |
+| AutoPay set up by a person | +3.39 | AutoPay is for registered merchants; a person asking you to approve one is a scam |
+| QR name differs from the bank-verified name | +3.23 | Swapped stickers and fake "official" QRs |
+| Collect request from a person | +2.99 | NPCI stopped person-to-person collect requests on 1 Oct 2025, so one from a person cannot be genuine |
+| "Official" name (bank, police, TRAI…) on a personal UPI ID | +2.98 | Real institutions don't take payments to `name1234@upi` |
+| Shop QR (merchant code) on a personal account | +2.78 | A pasted-over shop sticker |
+| QR or note says you will *receive* money | +2.76 | Paying a QR always sends money out |
+| Screen-sharing app running | +2.71 | No real bank needs your screen |
+| Look-alike letters (Cyrillic or Greek) in the UPI ID or name | +2.62 | `рaytm` with a Cyrillic р looks like `paytm` |
+| AutoPay with *receive*, *refund* or *cashback* wording | +1.95 | Replaces the QR row above on a mandate: approving lets them take money again and again |
+| Community scam reports on the UPI ID | +1.91 × log₂(1 + reports) | Used when the payee model has no score for the account |
+| AutoPay cap ten times or more what the note or message said (and ₹2,000 or more) | +1.54 | "Approve ₹1 to verify" on a mandate that can take ₹15,000 |
+| AutoPay that reached the user as a link or request | +1.04 | Real ones start in the company's own app or website |
+| Late night | +0.93 | Adds up with others |
+| User is on a call while paying | +0.82 | Digital arrest and fake care run on live calls, but so do many normal payments |
+| Amount far above the user's usual payment | +0.75 per step (log₂ of ratio/3 + 1) | Scammers push for large one-off amounts |
+| First payment to this payee | +0.58 | Scams almost always go to a new payee |
+| Collect request from a verified merchant | +0.32 | Bills come this way too, so on its own it means little |
+| UPI ID created recently (no payee score) | 0 | Learned to add nothing beyond reports and the other signs; kept so real data can give it weight |
+| Unknown UPI handle (not a known bank or app) | 0 | The same |
+| Trusted payee (paid 3+ times, or marked safe by the user) | −0.63 | Your chaiwala, your landlord, your family. Trust lowers risk but never switches checks off |
 
 ## Checking the QR
 
@@ -186,7 +203,7 @@ The pay flow follows the UPI rules from NPCI, the body that runs UPI, up to the 
 | Person to person: ₹1 lakh a payment and ₹1 lakh a day | Pay is disabled above the limit, with the reason and how much is left today (rolling 24 hours, counted from payment history on the phone) | NPCI; unchanged in the Aug 2025 circular |
 | Verified merchants in some categories may take more: capital markets, insurance, travel, tax and government ₹5 lakh a payment, ₹10 lakh a day; hospitals and education ₹5 lakh; jewellery ₹2 lakh a payment, ₹6 lakh a day | Limit chosen from the merchant's category code (MCC) in Paytm's directory. A merchant code typed into a QR never raises the limit of a personal account | NPCI circular effective 15 Sep 2025; earlier circulars for hospitals, education and tax |
 | About 20 person-to-person payments in 24 hours | The 21st is refused with a message | Commonly applied cap; banks may set their own |
-| Person-to-person collect requests stopped on 1 Oct 2025 | A payment request from a person is now its own reason, weight +3.5: "NPCI stopped payment requests from people on 1 October 2025. A request for money from a person is fake." Requests from verified merchants keep the old weight | NPCI/UPI/OC/220/2025-26 (29 Jul 2025) |
+| Person-to-person collect requests stopped on 1 Oct 2025 | A payment request from a person is now its own reason (learned weight +2.99): "NPCI stopped payment requests from people on 1 October 2025. A request for money from a person is fake." Requests from verified merchants keep the old weight | NPCI/UPI/OC/220/2025-26 (29 Jul 2025) |
 | Only the bank's (CBS) name for the payee, no nicknames or QR names, on pay screens and in history | Pay screen, PIN screen, receipt and history show the bank name; a saved nickname appears only as "Saved as Mummy" | NPCI OC-101A, from 30 Jun 2025 |
 | UPI PIN is 4 or 6 digits, set by the bank | PIN pad accepts 4 or 6 digits | NPCI |
 
@@ -202,10 +219,10 @@ UPI AutoPay (an e-mandate) is how subscriptions, SIPs, insurance premiums and EM
 
 | Trick | What Kavach does |
 |---|---|
-| A person asks you to set up AutoPay ("I'll send your refund through AutoPay") | +3.0: "A person is asking you to set up AutoPay. AutoPay is only for registered businesses." |
-| "Approve AutoPay to receive your refund / cashback" | +2.4: "AutoPay never brings money in. Approving it lets them take money from you again and again." |
-| "Approve ₹1 to verify KYC" on a mandate that can take ₹15,000 | +1.8: "You were told ₹1, but this AutoPay lets them take up to ₹15,000 each time." The amount told is read from the note or the pasted message |
-| A mandate link sent over WhatsApp or SMS | +1.2 when it is shared into the app: "You did not start this AutoPay." |
+| A person asks you to set up AutoPay ("I'll send your refund through AutoPay") | +3.39: "A person is asking you to set up AutoPay. AutoPay is only for registered businesses." |
+| "Approve AutoPay to receive your refund / cashback" | +1.95: "AutoPay never brings money in. Approving it lets them take money from you again and again." |
+| "Approve ₹1 to verify KYC" on a mandate that can take ₹15,000 | +1.54: "You were told ₹1, but this AutoPay lets them take up to ₹15,000 each time." The amount told is read from the note or the pasted message |
+| A mandate link sent over WhatsApp or SMS | +1.04 when it is shared into the app: "You did not start this AutoPay." |
 
 The AutoPay reasons are shown first, because they say plainly what approving does. The usual checks still apply: the payee model, scam reports, a live call, screen sharing, and the cap compared with the user's usual payment.
 
@@ -213,9 +230,9 @@ A genuine mandate shows an AutoPay panel on the amount screen: *Up to ₹1,499 e
 
 | Mandate | Risk | Level |
 |---|---|---|
-| Gym, ₹1,499 a month, registered merchant | 0.04 | Safe |
-| Electricity bill, up to ₹5,000 when billed | 0.01 | Safe |
-| Mutual fund SIP, ₹5,000 a month, new merchant | 0.34 | Safe |
+| Gym, ₹1,499 a month, registered merchant | 0.02 | Safe |
+| Electricity bill, up to ₹5,000 when billed | 0.03 | Safe |
+| Mutual fund SIP, ₹5,000 a month, new merchant | 0.349 (just under Check first) | Safe |
 | Refund Desk (a person), "approve AutoPay to receive your refund" | 1.00 | Stop |
 | Shell merchant, "approve Rs 1 AutoPay to complete KYC", cap ₹15,000 | 0.99 | Stop |
 
@@ -251,7 +268,7 @@ The first version of the simulation was too easy (AUC 1.0), which is a sign of f
 - **11 shops** with real-looking UPI IDs (`paytmqr…@paytm`, `q…@ybl`, `bharatpe…@fbpe`), from a kirana to a petrol pump and BESCOM.
 - **10 scam accounts** (fake KYC desk, power-cut officer, refund desk, task job, "RBI verification", fake customer care, customs fee, army-officer OLX seller, KBC lottery, a stock-market "mentor"), **6 mule accounts**, and **one swapped shop sticker**.
 
-Each account has a bank-verified name, an "on UPI since" date and the 14 features above. The payee model was trained on accounts up to about 3,000 days old, so older accounts are scored as 3,000 days: without that cap an 11-year-old BESCOM account scored 0.22 instead of 0.004, because tree models guess at the edge of their training data. Scam and mule accounts score 0.95 or more on the payee model except the careful investment mentor (0.62), which gets *Check first* and is stopped once a large amount is entered. Contacts and shops score below 0.03.
+Each account has a bank-verified name, an "on UPI since" date and the 14 features above. The payee model was trained on accounts up to about 3,000 days old, so older accounts are scored as 3,000 days: without that cap an 11-year-old BESCOM account scored 0.22 instead of 0.004, because tree models guess at the edge of their training data. Scam and mule accounts score 0.95 or more on the payee model except the careful investment mentor (0.62). Typed by hand it gets no warning at small amounts and *Check first* at ₹20,000; from its QR, which shows a business name but pays a personal account, the decision model stops it. Contacts and shops score below 0.03.
 
 </details>
 
@@ -438,22 +455,24 @@ python train.py              # writes web/model.json, prints held-out and real-t
 python train.py --seed-only  # the old seed-only model, for comparison
 python compare_models.py     # other model families on the same held-out patterns
 python train_payee.py        # simulates UPI ledgers, trains the payee model, writes web/payee_model.json
+python train_decision.py     # simulates payment sessions, trains the decision model, writes web/decision_model.json
 python upi_db.py             # writes the demo directory web/upi_db.json
 ```
 
 ## Tests
 
 ```bash
-node --test                                 # 48 engine tests: models, fusion, QR parsing, NPCI rules, AutoPay, fuzzing, properties, languages, speed
+node --test                                 # 54 engine tests: models, decision model, QR parsing, NPCI rules, AutoPay, fuzzing, properties, languages, speed
 python tests/parity.py                      # phone engine vs scikit-learn on 4,838 messages (needs scikit-learn)
-node tests/e2e.js                           # 81 checks in headless Chrome: every flow, NPCI limits, AutoPay, family guardian, injection attempts, all 12 languages
+node tests/e2e.js                           # 83 checks in headless Chrome: every flow, NPCI limits, AutoPay, family guardian, injection attempts, all 12 languages
 python tests/smoke.py                       # serves web/ on a spare port and loads every page and file
 python tests/smoke.py https://<your-site>   # the same checks on the hosted copy, after each deploy
 ```
 
 | Test | What it covers | Result |
 |---|---|---|
-| Reproducibility | Retrain both models from scratch | `model.json` and `payee_model.json` identical byte for byte |
+| Reproducibility | Retrain all three models from scratch | `model.json`, `payee_model.json` and `decision_model.json` identical byte for byte |
+| Decision model | No verdict without it; signs of learned weights; every reason = weight × signal; beats the old hand-set weights on unseen sessions | All hold |
 | Parity | JavaScript engine vs scikit-learn, 4,838 real SMS + 12-language samples | Largest gap 2.8 × 10⁻¹⁵; no decision or scam-type differences |
 | Fuzzing | 20,000 random and mutated QR strings, 3,000 random texts in mixed scripts, broken payee features | No crash; no invalid UPI ID or amount accepted |
 | Properties | 5,000 random payments | Any warning sign never lowers the risk; trust never raises it; levels follow the 0.35 / 0.70 cut-offs |
@@ -463,7 +482,7 @@ python tests/smoke.py https://<your-site>   # the same checks on the hosted copy
 | Server | `../`, encoded traversal, `.git`, `.cert`, source files, POST/PUT | All refused |
 | NPCI rules | Limits per payment, per day and per category, 20-a-day count, collect requests from people, 4 or 6-digit PIN | All enforced, edges exact (₹1,00,000 allowed, ₹1,00,001 refused) |
 | AutoPay | Reading mandate links, genuine mandates (gym, electricity, streaming, SIP), refund and "₹1" mandate tricks, mandates from people, the per-payment limit and PIN-free debit limits | Genuine ones safe, every trick caught |
-| End to end | Pay, PIN, receipt, history after reload, report and delete confirmations, NPCI limits and bank names, AutoPay approve and Stop, family guardian alert, Stop flow, 12 languages | 81/81 |
+| End to end | Pay, PIN, receipt, history after reload, report and delete confirmations, NPCI limits and bank names, AutoPay approve and Stop, family guardian alert, Stop flow, 12 languages | 83/83 |
 | Speed | Budget phone: 6× slower CPU, 1.6 Mbps, 150 ms latency | 0.7 ms per message check; first visit 7.5 s, then 0.35 s; opens offline |
 
 The first visit is mostly downloading 1 MB of uncompressed files; static hosts that compress (Netlify, Cloudflare Pages) send about a third of that.
@@ -493,14 +512,17 @@ model/train.py          trains both message heads, evaluates on held-out pattern
 model/compare_models.py other model families on the same held-out patterns
 model/upi_sim.py        simulated 90-day UPI ledgers and the 14 account features
 model/train_payee.py    trains and compares payee models, exports web/payee_model.json
+model/session_sim.py    simulated payment sessions from scam playbooks and normal payments
+model/train_decision.py trains the decision model on them, exports web/decision_model.json
 model/upi_db.py         writes the demo UPI directory web/upi_db.json
 web/index.html          the app: home, scan, payee, amount, warnings, presenter panel
 web/app.js, app.css     app logic and styles
 web/upi.js              reads UPI QR links, QR checks, builds the input for the engine
-web/kavach.js           on-device engine: JS port of the message model and payee trees + signal fusion
+web/kavach.js           on-device engine: JS port of the message model, payee trees and decision model
 web/i18n.js             all text in 12 languages
 web/model.json          message model (vocab, idf, weights) and evaluation numbers
 web/payee_model.json    payee model (trees) and evaluation numbers
+web/decision_model.json decision model (learned weights, levels) and evaluation numbers
 web/upi_db.json         demo directory: contacts, shops, scam and mule accounts
 web/qr.html             test QR codes
 web/lab.html            every signal and weight, for explaining the model
@@ -516,7 +538,7 @@ web/vendor/             jsQR (Apache 2.0) to read QR codes, qrcode-generator (MI
 - **Who:** Paytm users in one city, on payments to a payee they have never paid before.
 - **Main measure:** the share of high-risk payments the user cancels after the warning.
 - **Guard-rail:** false alarms on normal payments stay under a set limit, tracked through "This is safe" taps.
-- **What it learns:** fusion weights fitted on real outcomes, and new scam wordings from consented reports.
+- **What it learns:** the decision model retrained on real outcomes, and new scam wordings from consented reports.
 - **Success:** fewer scam losses per 1,000 users than a matched control group, with no drop in payment completion on safe payments.
 
 ## Limitations
@@ -526,7 +548,7 @@ web/vendor/             jsQR (Apache 2.0) to read QR codes, qrcode-generator (MI
 - The regional-language data is hand-written and small (35 patterns per language). Romanised text (Tanglish, Manglish, Romanised Telugu) is not covered yet; Hinglish is.
 - Spoken warnings depend on the phone having a voice for that language; the text is always shown.
 - Very short messages with no money request (some job-offer lines) score low on the message alone.
-- Signal weights are hand-set until the pilot provides labelled outcomes.
+- The decision model is trained on simulated payment sessions; its real weights come from the pilot's labelled outcomes.
 - The app simulates the payment; no money moves. Reading call state and screen sharing needs a native app's permissions, so the demo sets them from the presenter panel.
 - The payee model is trained on simulated ledgers, and the demo directory is made up. Bank-verified names and account features would come from the UPI app's own systems.
 - The certificate from `serve.py` is self-signed, so phones warn once; a hosted `https://` link avoids that.
