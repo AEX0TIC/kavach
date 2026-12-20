@@ -1,0 +1,191 @@
+{
+ "model": "logistic regression, sign-constrained, stacked on the text and payee models",
+ "features": [
+  "message",
+  "payee",
+  "youngPayee",
+  "reports",
+  "qrName",
+  "fakeMerchant",
+  "receiveTrick",
+  "unknownHandle",
+  "lookalike",
+  "p2pCollect",
+  "collect",
+  "newPayee",
+  "trustedPayee",
+  "amountSpike",
+  "onCall",
+  "screenShare",
+  "nameMismatch",
+  "lateNight",
+  "mandateP2P",
+  "mandateReceive",
+  "mandateCap",
+  "mandateRequest"
+ ],
+ "w": {
+  "message": 0.922,
+  "payee": 1.661,
+  "youngPayee": 0.0,
+  "reports": 1.911,
+  "qrName": 3.233,
+  "fakeMerchant": 2.777,
+  "receiveTrick": 2.762,
+  "unknownHandle": 0.0,
+  "lookalike": 2.616,
+  "p2pCollect": 2.991,
+  "collect": 0.317,
+  "newPayee": 0.582,
+  "trustedPayee": -0.625,
+  "amountSpike": 0.754,
+  "onCall": 0.819,
+  "screenShare": 2.714,
+  "nameMismatch": 2.983,
+  "lateNight": 0.93,
+  "mandateP2P": 3.391,
+  "mandateReceive": 1.952,
+  "mandateCap": 1.535,
+  "mandateRequest": 1.035
+ },
+ "b": -2.668,
+ "levels": {
+  "caution": 0.35,
+  "block": 0.7
+ },
+ "eval": {
+  "train_sessions": 40000,
+  "test_sessions": 20000,
+  "learned": {
+   "auc": 0.978,
+   "scams_stopped": 0.838,
+   "scams_flagged": 0.91,
+   "normal_flagged": 0.0353,
+   "normal_stopped": 0.0096
+  },
+  "hand_set": {
+   "auc": 0.9694,
+   "scams_stopped": 0.733,
+   "scams_flagged": 0.881,
+   "normal_flagged": 0.0489,
+   "normal_stopped": 0.0089
+  },
+  "per_kind": {
+   "autopay": {
+    "scam": false,
+    "n": 997,
+    "flagged": 0.042
+   },
+   "autopay_kyc": {
+    "scam": true,
+    "n": 381,
+    "stopped": 0.929
+   },
+   "autopay_person": {
+    "scam": true,
+    "n": 205,
+    "stopped": 1.0
+   },
+   "autopay_refund": {
+    "scam": true,
+    "n": 386,
+    "stopped": 0.951
+   },
+   "big_first": {
+    "scam": false,
+    "n": 821,
+    "flagged": 0.255
+   },
+   "bill_collect": {
+    "scam": false,
+    "n": 798,
+    "flagged": 0.004
+   },
+   "contact": {
+    "scam": false,
+    "n": 3277,
+    "flagged": 0.003
+   },
+   "digital_arrest": {
+    "scam": true,
+    "n": 784,
+    "stopped": 0.869
+   },
+   "fake_care": {
+    "scam": true,
+    "n": 523,
+    "stopped": 0.876
+   },
+   "fee": {
+    "scam": true,
+    "n": 388,
+    "stopped": 0.809
+   },
+   "first_person": {
+    "scam": false,
+    "n": 1884,
+    "flagged": 0.041
+   },
+   "investment": {
+    "scam": true,
+    "n": 527,
+    "stopped": 0.655
+   },
+   "kyc_qr": {
+    "scam": true,
+    "n": 768,
+    "stopped": 0.982
+   },
+   "new_shop": {
+    "scam": false,
+    "n": 1268,
+    "flagged": 0.004
+   },
+   "quiet_mule": {
+    "scam": true,
+    "n": 392,
+    "stopped": 0.589
+   },
+   "refund": {
+    "scam": true,
+    "n": 717,
+    "stopped": 0.962
+   },
+   "remote_help": {
+    "scam": false,
+    "n": 43,
+    "flagged": 0.488
+   },
+   "shop": {
+    "scam": false,
+    "n": 2602,
+    "flagged": 0.004
+   },
+   "sticker": {
+    "scam": true,
+    "n": 514,
+    "stopped": 0.965
+   },
+   "takeover": {
+    "scam": true,
+    "n": 258,
+    "stopped": 0.771
+   },
+   "task_job": {
+    "scam": true,
+    "n": 657,
+    "stopped": 0.648
+   },
+   "unknown": {
+    "scam": false,
+    "n": 1265,
+    "flagged": 0.004
+   },
+   "utility": {
+    "scam": true,
+    "n": 545,
+    "stopped": 0.912
+   }
+  }
+ }
+}
