@@ -8,10 +8,16 @@
   const AGE_CAP = 3000;                 // oldest account age (days) the payee model has seen
   const VPA_RE = /^[a-z0-9][a-z0-9.\-_]{1,255}@[a-z][a-z0-9]{1,63}$/i;
 
-  /** Returns the parsed payment, or null if this is not a valid UPI payment QR. */
+  // UPI AutoPay (e-mandate) frequencies, as written in upi://mandate links.
+  const RECUR = ["ONETIME", "DAILY", "WEEKLY", "FORTNIGHTLY", "MONTHLY", "BIMONTHLY", "QUARTERLY", "HALFYEARLY", "YEARLY", "ASPRESENTED"];
+  const ddmmyyyy = (v) => { const m = /^(\d{2})(\d{2})(\d{4})$/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : ""; };
+
+  /** Returns the parsed payment, or null if this is not a valid UPI payment QR.
+   *  upi://mandate links (AutoPay) come back with a `mandate` field: {max, rule, recur, start, end}. */
   function parseUpi(text) {
     const s = String(text || "").trim();
-    if (s.length > 2000 || !/^upi:\/\/pay\/?\?/i.test(s)) return null;
+    if (s.length > 2000 || !/^upi:\/\/(pay|mandate)\/?\?/i.test(s)) return null;
+    const isMandate = /^upi:\/\/mandate/i.test(s);
     const p = {};
     for (const part of s.slice(s.indexOf("?") + 1).split("&")) {
       const i = part.indexOf("=");
@@ -31,22 +37,42 @@
     if (p.am && !/^\d{1,7}(\.\d{1,2})?$/.test(p.am)) return null;
     if (p.am && Number(p.am) === 0) p.am = "";            // "am=0.00" means "you enter the amount"
     if (p.mc && (!/^\d{4}$/.test(p.mc) || p.mc === "0000")) p.mc = "";  // malformed, or 0000 = personal QR
+    let mandate = null;
+    if (isMandate) {
+      // An AutoPay mandate must say how much it may take; with amrule=MAX that is the most per debit.
+      if (!p.am) return null;
+      const recur = String(p.recur || "").toUpperCase();
+      mandate = {
+        max: Number(p.am),
+        rule: String(p.amrule || "MAX").toUpperCase() === "EXACT" ? "EXACT" : "MAX",
+        recur: RECUR.includes(recur) ? recur : "ASPRESENTED",
+        start: ddmmyyyy(p.validitystart), end: ddmmyyyy(p.validityend),
+      };
+    }
     return {
       vpa: p.pa.toLowerCase(),
       name: (p.pn || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 80),
       amount: p.am ? Number(p.am) : null,
       note: (p.tn || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200),
       merchantCode: (p.mc || "").trim(),
+      mandate,
     };
   }
 
-  function makeUpi({ vpa, name = "", amount = null, note = "", merchantCode = "" }) {
+  function makeUpi({ vpa, name = "", amount = null, note = "", merchantCode = "", mandate = null }) {
     const q = new URLSearchParams({ pa: vpa, pn: name });
     if (amount) q.set("am", String(amount));
     if (note) q.set("tn", note);
     if (merchantCode) q.set("mc", merchantCode);
+    if (mandate) {
+      q.set("amrule", mandate.rule || "MAX");
+      q.set("recur", mandate.recur || "MONTHLY");
+      const d = (iso) => iso.slice(8, 10) + iso.slice(5, 7) + iso.slice(0, 4);
+      if (mandate.start) q.set("validitystart", d(mandate.start));
+      if (mandate.end) q.set("validityend", d(mandate.end));
+    }
     q.set("cu", "INR");
-    return "upi://pay?" + q.toString().replace(/\+/g, "%20").replace(/%40/g, "@");
+    return "upi://" + (mandate ? "mandate" : "pay") + "?" + q.toString().replace(/\+/g, "%20").replace(/%40/g, "@");
   }
 
   // Handles issued by UPI apps and banks (NPCI's published list, most used ones).
@@ -111,7 +137,27 @@
     p2pCollectEnd: "2025-10-01",              // NPCI/UPI/OC/220/2025-26: no P2P collect requests from this date
     pinLengths: [4, 6],                       // the bank decides which
     categories: CATEGORIES,
+    // UPI AutoPay: setting up a mandate always needs the PIN. Later debits up to Rs 15,000 go
+    // through without it (Rs 1 lakh for mutual funds, insurance premiums and credit card bills,
+    // RBI, Dec 2023). The bank sends a notice at least 24 hours before each debit.
+    mandatePinFree: 15000,
+    mandatePinFreeHigh: { amount: LAKH, mcc: ["6211", "6300", "5960"] },
   };
+
+  /** Debits up to this amount go through without the PIN for this payee's AutoPay. */
+  const mandatePinFree = (upi, a) => NPCI.mandatePinFreeHigh.mcc.includes(String((a && a.mcc) || upi.merchantCode || ""))
+    ? NPCI.mandatePinFreeHigh.amount : NPCI.mandatePinFree;
+
+  // Amounts written in a note or message ("Rs 1", "₹1", "1 rupee"): what the person was told they will pay.
+  const AMOUNT_RE = /(?:₹|rs\.?|inr|rupees?)\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:rs\b|rupees?|रुपये|रुपए)/gi;
+  function toldAmounts(text) {
+    const out = [];
+    for (const m of String(text || "").matchAll(AMOUNT_RE)) {
+      const n = Number(String(m[1] || m[2]).replace(/,/g, ""));
+      if (n > 0 && n < 1e7) out.push(n);
+    }
+    return out;
+  }
 
   /** A payee is a verified merchant only if Paytm's directory says so; a merchant code on a personal account is not enough. */
   const verifiedMerchant = (upi, a) => a ? a.kind === "merchant" : false;
@@ -129,6 +175,8 @@
   function checkLimits(amount, upi, a, history, accounts, now) {
     const lim = limitFor(upi, a);
     if (amount > lim.perTx) return { code: "tx", max: lim.perTx, kind: lim.kind };
+    // Approving an AutoPay mandate moves no money now, so only the per-payment limit applies to its cap.
+    if (upi.mandate) return null;
     const since = (now || new Date()).getTime() - 24 * 3600 * 1000;
     const recent = (history || []).filter((h) => new Date(h.at).getTime() > since);
     // Category payments count against their own daily limit; P2P and ordinary merchant payments share Rs 1 lakh a day.
@@ -163,10 +211,12 @@
       payeeFacts = { days: a.age, payers: f[3], states: f[4], hold: Math.round(Math.pow(10, f[9]) - 1), reports: f[12] };
     }
     const past = c ? c.paid : (a && a.past) || 0;
+    const message = [ctx.message, upi.note].filter((x) => x && x.trim()).join("\n");
+    const told = upi.mandate ? toldAmounts(message) : [];
     return {
       claim, isMerchant, known: !!a, contact: c || null, account: a || null, qr,
       tx: {
-        message: [ctx.message, upi.note].filter((x) => x && x.trim()).join("\n"),
+        message,
         amount: ctx.amount || upi.amount || 0,
         usualAmount: ctx.usualAmount || 600,
         pastPaymentsToPayee: past,
@@ -180,11 +230,17 @@
         screenShare: !!ctx.screenShare,
         onCallMinutes: ctx.callMinutes || 0,
         lateNight: hour >= 23 || hour < 5,
+        // AutoPay: the most it can take each time, how often, the smallest amount the note or
+        // message mentioned, and whether it reached the user as a link or request they did not start.
+        mandate: upi.mandate ? {
+          max: upi.mandate.max, recur: upi.mandate.recur, told: told.length ? Math.min(...told) : null,
+          requested: !!ctx.mandateRequested, pinFree: mandatePinFree(upi, a),
+        } : null,
         userTrusted: !!c || Object.prototype.hasOwnProperty.call(ctx.trusted || {}, upi.vpa),
       },
     };
   }
 
-  root.KavachUpi = { parseUpi, makeUpi, officialClaim, qrChecks, namesMatch, knownHandle, buildTx, limitFor, checkLimits, NPCI };
+  root.KavachUpi = { parseUpi, makeUpi, officialClaim, qrChecks, namesMatch, knownHandle, buildTx, limitFor, checkLimits, toldAmounts, NPCI };
   if (typeof module !== "undefined") module.exports = root.KavachUpi;
 })(typeof window !== "undefined" ? window : globalThis);

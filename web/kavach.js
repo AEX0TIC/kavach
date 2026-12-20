@@ -92,6 +92,11 @@
     receiveTrick: 1.6,       // QR/note promises money "to receive"
     unknownHandle: 0.8,      // @handle that no UPI bank or app issues
     lookalike: 1.5,          // look-alike letters from another script in the name
+    // UPI AutoPay (mandates). A genuine mandate from a business the user chose scores nothing extra.
+    mandateP2P: 3.0,         // AutoPay set up by a person: AutoPay is for registered merchants
+    mandateReceive: 2.4,     // "approve AutoPay to get your refund": a mandate only ever takes money
+    mandateCap: 1.8,         // told "Rs 1", but the mandate may take ten times that or more
+    mandateRequest: 1.2,     // arrived as a link or request; real ones start in the company's own app
   };
 
   function assess(model, tx) {
@@ -123,7 +128,16 @@
     const q = tx.qr || {};
     add("qrName", q.nameMismatch ? W.qrName : 0, q.nameMismatch);
     add("fakeMerchant", q.fakeMerchant ? W.fakeMerchant : 0);
-    add("receiveTrick", q.receiveTrick ? W.receiveTrick : 0);
+    const m = tx.mandate;
+    // On a mandate, "receive" wording is worse than on a QR: it lets them take money again and again.
+    add("receiveTrick", q.receiveTrick && !m ? W.receiveTrick : 0);
+    if (m) {
+      const toPerson = tx.payeeIsMerchant === false;
+      add("mandateP2P", toPerson ? W.mandateP2P : 0);
+      add("mandateReceive", q.receiveTrick ? W.mandateReceive : 0);
+      add("mandateCap", m.told != null && m.max >= 2000 && m.max >= 10 * m.told ? W.mandateCap : 0, { t: m.told, a: m.max });
+      add("mandateRequest", m.requested && !toPerson ? W.mandateRequest : 0);
+    }
     add("unknownHandle", q.unknownHandle ? W.unknownHandle : 0, { h: q.unknownHandle });
     add("lookalike", q.lookalike ? W.lookalike : 0);
     const ratio = tx.amount / Math.max(1, tx.usualAmount);
