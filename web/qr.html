@@ -60,10 +60,16 @@ const CODES = [
    upi: {vpa: "9933221100@axl", name: "Electricity Bill Officer", amount: 1999, note: "Power will be disconnected tonight. Pay pending bill now"}},
   {bad: true, what: "Investment mentor", why: "A careful mule account: only a few payers, so it gets \"check first\", and a big amount gets stopped.",
    upi: {vpa: "trading.profits.vip@axl", name: "Stock Market Mentor"}},
+  {bad: true, what: "AutoPay refund trick", why: "A person asks you to approve AutoPay to \"receive\" a refund. AutoPay only ever takes money, and only businesses can set it up.",
+   upi: {vpa: "refund.desk2291@ibl", name: "Refund Desk", amount: 4999, note: "Approve AutoPay to receive your refund of Rs 4999", mandate: {recur: "MONTHLY"}}},
+  {bad: true, what: "Rs 1 KYC AutoPay", why: "Says \"approve Rs 1\", but the AutoPay may take up to Rs 15,000 whenever they ask, with no PIN.",
+   upi: {vpa: "kycverify.desk@ybl", name: "KYC Verification", amount: 15000, merchantCode: "7399", note: "Approve Rs 1 AutoPay to complete KYC. Account blocked today otherwise", mandate: {recur: "ASPRESENTED"}}},
   {bad: false, what: "Your kirana", why: "The real shop QR. Name matches the bank, nothing wrong: no warning, asks to save it.",
    upi: {vpa: "paytmqr2810050501011ks7@paytm", name: "Sharma Kirana Store", merchantCode: "5411"}},
   {bad: false, what: "New tea stall", why: "Shop is 6 days old but nothing else is wrong: no warning, asks to save it.",
    upi: {vpa: "paytmqr1y7xk2m9pq@paytm", name: "Chai Tapri", merchantCode: "5812"}},
+  {bad: false, what: "Gym membership AutoPay", why: "A real AutoPay from a registered business, for its monthly fee: no warning.",
+   upi: {vpa: "cultfit.payments@icici", name: "cult.fit", amount: 1499, merchantCode: "7997", mandate: {recur: "MONTHLY", end: "2027-12-31"}}},
   {bad: false, what: "Saved contact", why: "Mummy is in your contacts: goes straight to the amount screen.",
    upi: {vpa: "hemlata.shah62@oksbi", name: "Hemlata Shah"}},
   {bad: null, what: "Not a payment QR", why: "A website link, not a UPI QR. Kavach says \"Invalid QR\" and stops.",
@@ -84,7 +90,7 @@ fetch("__lan").then((r) => r.ok ? r.json() : null).then((j) => { if (j && j.url)
 const pngUrl = (text) => { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createDataURL(8, 4); };
 document.getElementById("grid").innerHTML = CODES.map((c, i) => {
   const text = c.raw || KavachUpi.makeUpi(c.upi), name = c.label || c.upi.name;
-  const sub = c.sub || c.upi.vpa + (c.upi.amount ? " · ₹" + c.upi.amount.toLocaleString("en-IN") : "");
+  const sub = c.sub || c.upi.vpa + (c.upi.amount ? (c.upi.mandate ? " · AutoPay up to ₹" : " · ₹") + c.upi.amount.toLocaleString("en-IN") : "");
   const cls = c.bad === null ? "inv" : c.bad ? "bad" : "ok", tag = c.bad === null ? "Invalid: " : c.bad ? "Scam: " : "Safe: ";
   return `<div class="card">
   <div class="q" role="img" aria-label="QR for ${esc(name)}">${svg(text)}</div>
