@@ -11,7 +11,7 @@
 ![No build step](https://img.shields.io/badge/build%20step-none-5d6679?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-5d6679?style=flat-square)
 
-**[Run it](#run-it)** · **[How it works](#how-it-works)** · **[Results](#model-results)** · **[Tests](#tests)** · **[About me](#about-me)**
+**[Open it live](https://aex0tic.github.io/kavach/)** · **[Run it](#run-it)** · **[How it works](#how-it-works)** · **[Results](#model-results)** · **[Tests](#tests)** · **[About me](#about-me)**
 
 </div>
 
@@ -22,6 +22,20 @@ Concept prototype for the **Paytm Build for India AI Hackathon (Bengaluru)**, th
 Kavach runs at the moment a user taps **Pay**. It reads the message that set up the payment (SMS, WhatsApp, call script), combines it with what the app already knows about the payee and the user, and, if the payment looks like a scam, shows a short warning in the user's language with **Cancel** first. Before that, it checks **who** is being paid (does the account behave like a mule account?) and **the QR itself** (does the name on the QR match the bank account?). It works in the **12 languages Paytm offers**: English, Hindi, Hinglish, Bengali, Odia, Marathi, Malayalam, Kannada, Tamil, Telugu, Gujarati and Punjabi.
 
 > Take the model away and there is nothing left: the product *is* the scam detection.
+
+## Try it on your phone
+
+<table>
+  <tr>
+    <td width="170"><img src="docs/open-on-phone.svg" alt="QR code for https://aex0tic.github.io/kavach/" width="160"></td>
+    <td>
+      <b>Scan with your phone camera</b>, or open <a href="https://aex0tic.github.io/kavach/">aex0tic.github.io/kavach</a>.<br><br>
+      It runs fully in the browser over https, so the camera scanner works. Add it to the home screen to use it like an app, offline too.<br><br>
+      To try the scanner, open the <a href="https://aex0tic.github.io/kavach/qr.html">test QR codes</a> on a laptop and scan them from the phone.
+      No real money moves.
+    </td>
+  </tr>
+</table>
 
 ## See it
 
@@ -444,7 +458,7 @@ python serve.py
 
 The other pages: `/qr.html` (test QR codes), `/lab.html` (how Kavach decides), `/quality.html` (model quality).
 
-Host it: any static host works with `web` as the publish folder (Netlify, Cloudflare Pages, Vercel). GitHub Pages only publishes a repo's root or `/docs` folder, so it needs the contents of `web/` on a `gh-pages` branch.
+Hosted copy: **https://aex0tic.github.io/kavach/**. `.github/workflows/pages.yml` runs the engine tests and publishes `web/` to GitHub Pages on every push to `main` (repo *Settings → Pages → Source: GitHub Actions*). Any other static host works too, with `web` as the publish folder.
 
 Retrain the model:
 
