@@ -90,6 +90,58 @@
     return out;
   }
 
+
+  // ---- NPCI rules for UPI payments ----
+  // P2P: Rs 1 lakh a payment and a day (unchanged by the circular of Aug 2025).
+  // Verified merchants in some categories may take more (NPCI, from 15 Sep 2025; earlier
+  // circulars for hospitals, education and tax). Banks may set lower limits inside these.
+  const LAKH = 100000;
+  const CATEGORIES = [
+    { key: "capital", mcc: ["6211"], perTx: 5 * LAKH, perDay: 10 * LAKH },               // capital markets
+    { key: "insurance", mcc: ["6300", "5960"], perTx: 5 * LAKH, perDay: 10 * LAKH },
+    { key: "travel", mcc: ["4511", "4722", "4112", "4131", "7011"], perTx: 5 * LAKH, perDay: 10 * LAKH },
+    { key: "government", mcc: ["9311", "9399", "9222", "9402"], perTx: 5 * LAKH, perDay: 10 * LAKH },   // tax, GeM, government
+    { key: "health", mcc: ["8062", "8011", "8099"], perTx: 5 * LAKH, perDay: 5 * LAKH },   // hospitals
+    { key: "education", mcc: ["8211", "8220", "8241", "8244", "8249", "8299"], perTx: 5 * LAKH, perDay: 5 * LAKH },
+    { key: "jewellery", mcc: ["5944"], perTx: 2 * LAKH, perDay: 6 * LAKH },
+  ];
+  const NPCI = {
+    p2pPerTx: LAKH, p2pPerDay: LAKH, merchantPerTx: LAKH, merchantPerDay: LAKH,
+    p2pCountPerDay: 20,                       // person-to-person payments in a rolling 24 hours
+    p2pCollectEnd: "2025-10-01",              // NPCI/UPI/OC/220/2025-26: no P2P collect requests from this date
+    pinLengths: [4, 6],                       // the bank decides which
+    categories: CATEGORIES,
+  };
+
+  /** A payee is a verified merchant only if Paytm's directory says so; a merchant code on a personal account is not enough. */
+  const verifiedMerchant = (upi, a) => a ? a.kind === "merchant" : false;
+
+  /** NPCI limits for paying this payee: {kind: "p2p"|"merchant"|category key, perTx, perDay}. */
+  function limitFor(upi, a) {
+    if (!verifiedMerchant(upi, a)) return { kind: "p2p", perTx: NPCI.p2pPerTx, perDay: NPCI.p2pPerDay };
+    const mcc = String((a && a.mcc) || upi.merchantCode || "");
+    const c = CATEGORIES.find((x) => x.mcc.includes(mcc));
+    return c ? { kind: c.key, perTx: c.perTx, perDay: c.perDay } : { kind: "merchant", perTx: NPCI.merchantPerTx, perDay: NPCI.merchantPerDay };
+  }
+
+  /** Checks a payment against the NPCI limits, given the payments already made on this phone.
+   *  history: [{vpa, amt, at}], newest first. Returns null if allowed, else {code: "tx"|"day"|"count", max, used?}. */
+  function checkLimits(amount, upi, a, history, accounts, now) {
+    const lim = limitFor(upi, a);
+    if (amount > lim.perTx) return { code: "tx", max: lim.perTx, kind: lim.kind };
+    const since = (now || new Date()).getTime() - 24 * 3600 * 1000;
+    const recent = (history || []).filter((h) => new Date(h.at).getTime() > since);
+    // Category payments count against their own daily limit; P2P and ordinary merchant payments share Rs 1 lakh a day.
+    const standard = (k) => k === "p2p" || k === "merchant";
+    const kindOf = (h) => limitFor({ vpa: h.vpa }, (accounts || {})[h.vpa]).kind;
+    const same = recent.filter((h) => standard(lim.kind) ? standard(kindOf(h)) : kindOf(h) === lim.kind);
+    const used = same.reduce((s, h) => s + (+h.amt || 0), 0);
+    if (used + amount > lim.perDay) return { code: "day", max: lim.perDay, used, kind: lim.kind };
+    if (lim.kind === "p2p" && recent.filter((h) => kindOf(h) === "p2p").length >= NPCI.p2pCountPerDay)
+      return { code: "count", max: NPCI.p2pCountPerDay, kind: lim.kind };
+    return null;
+  }
+
   /** upi: parsed QR. ctx: {db, payeeModel, trusted, message, amount, usualAmount, isCollect, callMinutes, screenShare, fromQr, extraReports, now} */
   function buildTx(upi, ctx) {
     const db = ctx.db || { accounts: {}, contacts: {} };
@@ -122,6 +174,7 @@
         payeeReports: (a ? a.reports : 0) + extra,
         payeeMule, payeeFacts, qr,
         isCollect: !!ctx.isCollect,
+        payeeIsMerchant: verifiedMerchant(upi, a) || (!a && !!upi.merchantCode),
         // An official-sounding name on a UPI ID that is not a registered merchant.
         nameMismatch: !!claim && !isMerchant,
         screenShare: !!ctx.screenShare,
@@ -132,6 +185,6 @@
     };
   }
 
-  root.KavachUpi = { parseUpi, makeUpi, officialClaim, qrChecks, namesMatch, knownHandle, buildTx };
+  root.KavachUpi = { parseUpi, makeUpi, officialClaim, qrChecks, namesMatch, knownHandle, buildTx, limitFor, checkLimits, NPCI };
   if (typeof module !== "undefined") module.exports = root.KavachUpi;
 })(typeof window !== "undefined" ? window : globalThis);
