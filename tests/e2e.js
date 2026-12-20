@@ -239,6 +239,34 @@ function serve() {
   const kycWhy = await js(`return document.getElementById("pWhy").innerText`);
   check(/₹1\b/.test(kycWhy) && /15,000/.test(kycWhy), "'approve ₹1' AutoPay: says it can take ₹15,000");
 
+  console.log("\nFamily guardian");
+  await fresh();
+  await click("#bSettings"); await sleep(200);
+  await js(`document.getElementById("gName").value = "Rahul (son)"; document.getElementById("gPhone").value = "12345"; document.getElementById("gForm").requestSubmit()`);
+  check(!(await js(`return document.getElementById("gErr").hidden`)) && !(await js(`return localStorage.getItem("kavach.guardian")`)), "a wrong number is refused, nothing saved");
+  await js(`document.getElementById("gPhone").value = "98765 43210"; document.getElementById("gForm").requestSubmit()`);
+  check(JSON.parse(await js(`return localStorage.getItem("kavach.guardian")`)).phone === "919876543210", "a 10-digit number is saved with 91 in front");
+  check(/Rahul/.test(await js(`return document.querySelector("#guard small").textContent`)), "home card names the guardian");
+  await click("#setClose"); await sleep(200);
+  await js(`window.__opened = []; window.open = (u) => { window.__opened.push(u); return null; }`);
+  await js(`window.__kavachApp.handleQr("upi://pay?pa=sbikyc.update@ybl&pn=SBI%20KYC%20Desk", true)`); await sleep(600);
+  await js(`document.getElementById("pGoOn").disabled = false`); await click("#pGoOn"); await sleep(400);
+  await js(`const a = document.getElementById("aAmt"); a.value = "4999"; a.dispatchEvent(new Event("input", {bubbles: true}));
+    document.getElementById("aMsg").value = "Your SBI KYC has expired. Account blocked today. Pay 4999 verification fee";`);
+  await click("#aPay"); await sleep(1100);
+  check(/Rahul/.test(await js(`return document.getElementById("vGuard").hidden ? "" : document.getElementById("vGuard").textContent`)), "Stop sheet says to tell Rahul before paying");
+  check(/30/.test(await js(`return document.getElementById("bPay").textContent`)), "Pay anyway waits 30 seconds with a guardian set");
+  await click("#bGuard"); await sleep(300);
+  const wa = await js(`return window.__opened[0] || ""`);
+  check(wa.startsWith("https://wa.me/919876543210?text=") && /4%2C999|4,999/.test(wa) && /sbikyc\.update/.test(decodeURIComponent(wa)), "one tap opens WhatsApp to Rahul with the amount and UPI ID");
+  check(await on("done") && /Rahul/.test(await js(`return document.getElementById("doneT").textContent`)), "receipt says Rahul has been alerted, nothing paid");
+  await fresh();
+  await js(`window.__kavachApp.handleQr("upi://pay?pa=sbikyc.update@ybl&pn=SBI%20KYC%20Desk", true)`); await sleep(600);
+  await js(`document.getElementById("pGoOn").disabled = false`); await click("#pGoOn"); await sleep(400);
+  await js(`const a = document.getElementById("aAmt"); a.value = "4999"; a.dispatchEvent(new Event("input", {bubbles: true}));`);
+  await click("#aPay"); await sleep(1100);
+  check(await js(`return document.getElementById("vGuard").hidden && !!document.getElementById("bAsk") && !document.getElementById("bGuard")`), "without a guardian the sheet is as before (Ask family first)");
+
   console.log("\nOther pages");
   for (const p of ["lab.html", "quality.html", "qr.html"]) {
     const before = errors.length;
