@@ -22,7 +22,7 @@ Take the model away and there is nothing left: the product *is* the scam detecti
 9. [Model quality page](#model-quality-page)
 10. [Training data](#training-data)
 11. [Model results](#model-results)
-12. [Why logistic regression](#why-logistic-regression)
+12. [Why a calibrated linear model](#why-a-calibrated-linear-model)
 13. [Privacy](#privacy)
 14. [The app](#the-app)
 15. [Run it](#run-it)
@@ -46,7 +46,7 @@ Most UPI scams are not hacks. The victim is talked into paying: a "refund" that 
  ┌──────────────────┐   ┌──────────────────────┐   ┌──────────────────────────┐
  │ 1. QR checks     │   │ 2. Payee model       │   │ 3. Message model         │
  │ valid UPI QR?    │   │ gradient-boosted     │   │ char n-gram TF-IDF       │
- │ QR name vs bank  │   │ trees on 14 account  │   │ + logistic regression    │
+ │ QR name vs bank  │   │ trees on 14 account  │   │ + linear model (SGD)     │
  │ name, shop code, │   │ features → P(mule)   │   │ → P(scam), scam type     │
  │ look-alikes…     │   └──────────┬───────────┘   │ + call, screen share,    │
  └────────┬─────────┘              │               │ amount, collect…         │
@@ -68,12 +68,12 @@ Most UPI scams are not hacks. The victim is talked into paying: a "refund" that 
 |---|---|
 | 1. QR checks | Rejects anything that is not a real UPI payment QR, then compares the name printed in the QR with the bank-verified name and looks for the tricks below: see [checking the QR](#checking-the-qr). |
 | 2. Payee model | Scores the account being paid from how money moves through it: see [payee model](#payee-model-mule-accounts). |
-| 3. Message model | Multilingual char n-gram (2–4, word-bounded) TF-IDF + logistic regression. One model reads English, Hinglish, Hindi, Bengali, Odia, Marathi, Malayalam, Kannada, Tamil, Telugu, Gujarati and Punjabi, because character n-grams don't need a tokenizer per language. Two heads: P(scam), and the scam type (fake KYC, digital arrest, refund/collect trick, prize fee, task job, guaranteed returns, power-cut threat, parcel/customs, sent-by-mistake, fake customer care). |
+| 3. Message model | Multilingual char n-gram (2–4, word-bounded) TF-IDF + a linear classifier (SGD, modified Huber loss, calibrated to a probability). One model reads English, Hinglish, Hindi, Bengali, Odia, Marathi, Malayalam, Kannada, Tamil, Telugu, Gujarati and Punjabi, because character n-grams don't need a tokenizer per language. Two heads: P(scam), and the scam type (fake KYC, digital arrest, refund/collect trick, prize fee, task job, guaranteed returns, power-cut threat, parcel/customs, sent-by-mistake, fake customer care). |
 | | Plus facts the payment app already has: see [the signals](#the-signals). |
 | 4. Fusion | Each signal adds or subtracts log-odds; the sum goes through a sigmoid to give one risk score. |
 | 5. Explain | The step, plus the top reasons in plain words, in any of the 12 languages, also spoken aloud (the phone's own text-to-speech voice for that language). |
 
-Both models are trained in Python (scikit-learn) and exported as JSON (`web/model.json`, `web/payee_model.json`). `web/kavach.js` is an exact JavaScript port of the TF-IDF, the logistic regression and the tree ensemble, so the score in the browser matches Python to within 0.0001. Nothing is sent to a server to score a payment.
+Both models are trained in Python (scikit-learn) and exported as JSON (`web/model.json`, `web/payee_model.json`). `web/kavach.js` is an exact JavaScript port of the TF-IDF, the linear model and the tree ensemble, so the score in the browser matches Python to within 0.0001. Nothing is sent to a server to score a payment.
 
 ## Three steps, not a block
 
@@ -191,7 +191,7 @@ All numbers come from `web/model.json` and `web/payee_model.json`, written by `m
 | Seed scam and normal templates (English, Hinglish, Hindi, Bengali) | 1,176 messages, 98 patterns | `model/dataset.py`, written from publicly reported Indian scam patterns |
 | Scam messages written from official advisories | 28 patterns | `model/extra_data.py`, based on 44 I4C advisories and the RBI BE(A)WARE booklet |
 | Money-related normal messages (refunds, bills, OTPs, job replies) | 12 patterns | `model/extra_data.py` |
-| Tamil, Telugu, Kannada, Marathi, Gujarati, Odia, Malayalam and Punjabi scam and normal messages | 232 patterns (13 scam + 16 normal per language) | `model/regional_data.py`, written from the same scam patterns |
+| Tamil, Telugu, Kannada, Marathi, Gujarati, Odia, Malayalam and Punjabi scam and normal messages | 280 patterns (15 scam + 20 normal per language) | `model/regional_data.py`, written from the same scam patterns |
 | Real normal SMS | 800 for training | UCI SMS Spam Collection, "ham" only (CC BY 4.0), `model/data/uci_ham.txt` |
 
 UCI "spam" is marketing spam, not scams, so it is not used.
@@ -202,9 +202,9 @@ Datasets that were looked at but are not used by the message model: **PaySim** (
 
 | Test | Old model (seed only) | Current model |
 |---|---|---|
-| Held-out patterns (GroupKFold, 5 folds): precision | 0.80 | **0.910** |
-| Held-out patterns: recall | 0.88 | 0.850 |
-| Held-out patterns: false-alarm rate | 27.3% | **5.6%** |
+| Held-out patterns (GroupKFold, 5 folds): precision | 0.80 | **0.923** |
+| Held-out patterns: recall | 0.88 | **0.891** |
+| Held-out patterns: false-alarm rate | 27.3% | **4.8%** |
 | **4,027 real normal SMS never seen in training: false-alarm rate** | **54.0%** (2,176 messages) | **0.05%** (2 messages) |
 | Scam messages quoted word for word in official documents | 3 of 4 | 2 of 4 |
 
@@ -213,8 +213,9 @@ All at the default cut-off of 0.5 on the message score alone, before any pay-scr
 - **Held-out patterns** means whole templates are kept out of training (GroupKFold), so the model is tested on scam *wordings* it has never seen, not just new slot values.
 - The **real normal SMS** are the 4,027 UCI messages left out of training, so this is the false-alarm rate on real messages from real people. They are English messages from around 2011, not Indian payment messages, so treat it as indicative.
 - The **4 official quotes** are the only scam messages quoted word for word in the I4C and RBI documents. They are kept out of training. The current model catches the power-cut SMS and "enter PIN to receive money". It misses two very short job-offer lines ("Your CV has been selected for a job", "Accept this job and earn daily salary") that have no request for money; at the pay screen, the payment signals still apply.
-- Recall dropped a little (0.88 → 0.85) in exchange for far fewer false alarms. For a guard that sits in front of every payment, that is the right trade; the quality page shows the other options.
-- Settings (C=10, 4,000 features; 6,000 and 8,000 were tried and were no better) were picked on held-out patterns only, never on the real test sets.
+- Recall is close to the old model's (0.88 → 0.89) with about a sixth of the false alarms. The quality page shows the other trade-offs.
+- Settings (4,000 features, 2–4 character n-grams) were picked on held-out patterns only, never on the real test sets. `model/tune.py` searched 128 settings (n-gram range, vocabulary size, regularisation, class weights): the few that scored a little better were up to three times larger on the phone and worse on the real SMS, so they were not used.
+- The Platt calibration is fitted on the same out-of-fold scores the table is computed from. It has two parameters, so the effect on these numbers is small, but it is not zero.
 - Reproduce the old model's numbers with `python train.py --seed-only`.
 
 ### By language
@@ -223,33 +224,35 @@ Held-out patterns in each language (whole wordings kept out of training), messag
 
 | Language | Scams caught | False alarms |
 |---|---|---|
-| Tamil | 84.6% | 0.0% |
-| Telugu | 92.3% | 1.6% |
-| Kannada | 92.3% | 7.3% |
-| Marathi | 92.3% | 10.4% |
-| Gujarati | 84.6% | 5.2% |
-| Odia | 92.3% | 13.5% |
-| Malayalam | 92.3% | 12.5% |
-| Punjabi | 84.6% | 6.2% |
+| Tamil | 85.7% | 0.4% |
+| Telugu | 92.9% | 5.0% |
+| Kannada | 92.9% | 10.0% |
+| Marathi | 92.9% | 4.6% |
+| Gujarati | 92.9% | 0.8% |
+| Odia | 100% | 10.8% |
+| Malayalam | 92.9% | 5.0% |
+| Punjabi | 88.7% | 6.2% |
 
-The first version had only 8 normal messages per language and false alarms of 25–43%: the model was learning "this script means scam". Adding 8 more everyday messages per language (chats, salary, recharge, school fees) brought them down to 5–12%. Unseen test messages written in new wording score as expected: a Kannada KYC scam 0.995, a Tamil task-job scam 0.85, a Telugu family message 0.09, a Gujarati chat 0.22. A Marathi digital-arrest message worded very differently scores 0.51: flagged, but only just. The newest languages are the weakest on false alarms (Odia 13.5%, Malayalam 12.5%) because they have the least everyday text; new unseen tests still land right: an Odia KYC scam 0.92, a Malayalam digital-arrest message 0.92, a Punjabi chai message 0.01.
+The first version had only 8 normal messages per language and false alarms of 25–43%: the model was learning "this script means scam". Adding 8 more everyday messages per language (chats, salary, recharge, school fees) brought them down to 5–12%. Each language then had only one OTP notice, one electricity bill and one "rent sent" message, so with that one held out the model flagged normal OTP and bill messages in that script. A second, differently worded message of each kind, plus a family message and a second drugs-parcel scam per language, together with the switch to the calibrated SGD model, brought the average regional false-alarm rate from 7.1% to 5.4% and raised the average share of scams caught from 89.4% to 92.4%. Kannada and Odia (10–11%) are still the weakest on false alarms.
+
+Unseen test messages written in new wording score as expected: a Kannada KYC scam 0.996, a Tamil task-job scam 0.89, a Telugu family message 0.01, a Gujarati chat 0.04, an Odia KYC scam 0.86, a Malayalam digital-arrest message 0.96, a Punjabi chai message 0.00. A Marathi digital-arrest message scores 0.80 (0.58 before); note the training data now has a second Marathi drugs-parcel scam, so this one test is easier than it was.
 
 This is still a seed model. Production would train on consented user reports and Paytm's own fraud labels.
 
-## Why logistic regression
+## Why a calibrated linear model
 
 Other model families were trained on the same features and scored on the same held-out patterns (`model/compare_models.py`):
 
 | Model | Precision | Recall | False alarms | False alarms, real SMS |
 |---|---|---|---|---|
-| Logistic regression (current) | 0.915 | 0.855 | 5.6% | 0.10% |
-| Linear SVM | 0.735 | 0.951 | 24.1% | 3.89% |
-| Naive Bayes (complement) | 0.701 | 0.791 | 23.7% | 0.06% |
-| SGD (modified Huber) | 0.935 | 0.846 | 4.2% | 0.03% |
-| Random forest (300 trees) | 0.972 | 0.807 | 1.6% | 0.01% |
-| Neural network (1 hidden layer, 64) | 0.874 | 0.833 | 8.5% | 0.29% |
+| SGD, modified Huber, calibrated (current) | 0.923 | 0.891 | 4.8% | 0.08% |
+| Logistic regression (previous) | 0.913 | 0.846 | 5.3% | 0.07% |
+| Linear SVM | 0.719 | 0.950 | 24.2% | 5.47% |
+| Naive Bayes (complement) | 0.728 | 0.828 | 20.2% | 0.15% |
+| Random forest (300 trees) | 0.966 | 0.807 | 1.8% | 0.02% |
+| Neural network (1 hidden layer, 64) | 0.891 | 0.840 | 6.7% | 0.31% |
 
-Logistic regression stays. SGD with modified Huber loss is tied with it, and is also a linear model. The random forest makes fewer false alarms but misses more scams and would be many megabytes on the phone. Linear SVM and naive Bayes raise far too many false alarms. The neural network is worse on both counts. A linear model also has a real advantage here: every weight can be read, so the reasons shown to the user come straight from the model.
+The scam head is now an SGD classifier with modified Huber loss. It catches more scams than logistic regression with fewer false alarms, and the result holds across five random seeds (precision 0.94–0.96, recall 0.85–0.87, false alarms 2.7–3.7% before calibration). Its raw score is not a probability, so it is calibrated with Platt scaling (P = sigmoid(A × score + B), fitted on out-of-fold scores) and A and B are folded into the exported weights. The phone still computes sigmoid(w·x + b), so `kavach.js` did not change, and the model file stays 359 KB. The scam-type head is still logistic regression. The random forest makes fewer false alarms but misses more scams and would be many megabytes on the phone. Linear SVM and naive Bayes raise far too many false alarms. The neural network is worse on both counts. A linear model also has a real advantage here: every weight can be read, so the reasons shown to the user come straight from the model.
 
 For the payee model the answer is different: account features interact (many payers is normal for a shop, suspicious for a new personal account), so trees do better there, and a 120-tree ensemble is only 40 KB.
 
@@ -361,7 +364,7 @@ web/vendor/             jsQR (Apache 2.0) to read QR codes, qrcode-generator (MI
 
 - The message model is trained mostly on written templates; real scam text will drift and needs regular retraining on reported messages.
 - The real-SMS test set is old English SMS, not Indian payment messages.
-- The regional-language data is hand-written and small (29 patterns per language). Romanised text (Tanglish, Manglish, Romanised Telugu) is not covered yet; Hinglish is.
+- The regional-language data is hand-written and small (35 patterns per language). Romanised text (Tanglish, Manglish, Romanised Telugu) is not covered yet; Hinglish is.
 - Spoken warnings depend on the phone having a voice for that language; the text is always shown.
 - Very short messages with no money request (some job-offer lines) score low on the message alone.
 - Signal weights are hand-set until the pilot provides labelled outcomes.
