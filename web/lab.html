@@ -74,7 +74,8 @@ textarea{min-height:96px;resize:vertical}
     <div><label for="rep">Scam reports on UPI ID</label><input id="rep" type="number" min="0"></div>
     <div><label for="usual">User's usual payment ₹</label><input id="usual" type="number" min="1"></div>
   </div>
-  <label class="tog"><input type="checkbox" id="collect"> Collect request (payee is asking for money)</label>
+  <label class="tog"><input type="checkbox" id="merchant"> Payee is a verified merchant (shop, biller)</label>
+  <label class="tog"><input type="checkbox" id="collect"> Collect request (payee is asking for money; NPCI allows these only from merchants since 1 Oct 2025)</label>
   <label class="tog"><input type="checkbox" id="mismatch"> Claims to be a business or office, UPI ID is a personal number</label>
   <label class="tog"><input type="checkbox" id="share"> Screen-sharing app running</label>
   <div class="row2"><div><label for="call">On a live call (minutes)</label><input id="call" type="number" min="0"></div></div>
@@ -218,14 +219,14 @@ const SCN = [
   {k:"KYC trap (ଓଡ଼ିଆ)", payee:"SBI KYC Desk", vpa:"sbikyc.update@ybl", amount:10, msg:"ଆପଣଙ୍କ SBI KYC ବାକି ଅଛି, 24 ଘଣ୍ଟାରେ UPI ବନ୍ଦ ହେବ। ଏବେ ଲିଙ୍କରେ କ୍ଲିକ କରନ୍ତୁ", past:0, age:4, rep:3, usual:500, collect:false, mismatch:true, share:false, call:0, lang:"or", claim:"SBI"},
   {k:"Digital arrest (മലയാളം)", payee:"Cyber Police Desk", vpa:"9988776655@ybl", amount:50000, msg:"നിങ്ങൾ ഡിജിറ്റൽ അറസ്റ്റിലാണ്, പോലീസ് വീഡിയോ കോളിലുണ്ട്. 50,000 രൂപ ഉടൻ അയയ്ക്കുക", past:0, age:5, rep:3, usual:900, collect:false, mismatch:true, share:false, call:41, lang:"ml", claim:"Police"},
   {k:"Big first payment", payee:"Anil Kumar", vpa:"anil.k1987@okaxis", amount:18000, msg:"", past:0, age:400, rep:0, usual:2000, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
-  {k:"New tea stall", payee:"Chai Tapri", vpa:"paytmqr1y7xk2m9pq@paytm", amount:20, msg:"", past:0, age:1, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
-  {k:"Kirana QR", payee:"Sharma Kirana Store", vpa:"paytmqr2810050501011ks7@paytm", amount:240, msg:"", past:12, age:640, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"New tea stall", payee:"Chai Tapri", vpa:"paytmqr1y7xk2m9pq@paytm", merchant:true, amount:20, msg:"", past:0, age:1, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
+  {k:"Kirana QR", payee:"Sharma Kirana Store", vpa:"paytmqr2810050501011ks7@paytm", merchant:true, amount:240, msg:"", past:12, age:640, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"en", claim:""},
   {k:"Chai money (ਪੰਜਾਬੀ)", payee:"Gurpreet Singh", vpa:"gurpreet.singh.ldh@okicici", amount:60, msg:"ਭਰਾ, ਚਾਹ ਦੇ ਪੈਸੇ ਮੈਂ ਦੇ ਦਿੱਤੇ, ਕੱਲ੍ਹ ਮਿਲਦੇ ਹਾਂ", past:9, age:1200, rep:0, usual:300, collect:false, mismatch:false, share:false, call:0, lang:"pa", claim:""},
   {k:"Paying a friend", payee:"Arjun Reddy", vpa:"arjunreddy.k@ibl", amount:500, msg:"Bhai paise bhej de dinner ke, kal wapas kar dunga", past:6, age:900, rep:0, usual:450, collect:false, mismatch:false, share:false, call:0, lang:"hi", claim:""},
 ];
 
 const TYPE_NAME = {kyc_expiry:"Fake KYC expiry", digital_arrest:"Digital arrest", refund_collect:"Refund / collect trick", prize:"Lottery / prize fee", job_task:"Task job", investment:"Guaranteed-return investment", utility_disconnect:"Power cut threat", parcel_customs:"Parcel / customs fee", wrong_transfer:"Sent-by-mistake", customer_care:"Fake customer care"};
-const SIG_NAME = {payee:"Mule-account model", qrName:"QR name vs bank name", fakeMerchant:"Shop QR, personal account", receiveTrick:"\"Receive money\" wording", unknownHandle:"Unknown UPI handle", lookalike:"Look-alike letters", message:"Scam script in message", collect:"Collect request", newPayee:"First payment to payee", youngPayee:"New UPI ID", reports:"Community scam reports", amountSpike:"Unusual amount", onCall:"Live call while paying", screenShare:"Screen sharing on", nameMismatch:"Name vs UPI ID mismatch", lateNight:"Late night", trustedPayee:"Paid many times before"};
+const SIG_NAME = {payee:"Mule-account model", qrName:"QR name vs bank name", fakeMerchant:"Shop QR, personal account", receiveTrick:"\"Receive money\" wording", unknownHandle:"Unknown UPI handle", lookalike:"Look-alike letters", message:"Scam script in message", collect:"Collect request", p2pCollect:"Collect request from a person (stopped by NPCI)", newPayee:"First payment to payee", youngPayee:"New UPI ID", reports:"Community scam reports", amountSpike:"Unusual amount", onCall:"Live call while paying", screenShare:"Screen sharing on", nameMismatch:"Name vs UPI ID mismatch", lateNight:"Late night", trustedPayee:"Paid many times before"};
 
 const T = window.KavachText, LANGS = window.KavachLangs;
 $("lang").innerHTML = Object.entries(LANGS.names).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("");
@@ -258,7 +259,7 @@ function readTx() {
   return {
     message: $("msg").value, amount: +$("amt").value || 0, usualAmount: +$("usual").value || 1,
     pastPaymentsToPayee: +$("past").value || 0, payeeAgeDays: $("age").value === "" ? null : +$("age").value,
-    payeeReports: +$("rep").value || 0, isCollect: $("collect").checked, nameMismatch: $("mismatch").checked,
+    payeeReports: +$("rep").value || 0, isCollect: $("collect").checked, payeeIsMerchant: $("merchant").checked, nameMismatch: $("mismatch").checked,
     screenShare: $("share").checked, onCallMinutes: +$("call").value || 0, lateNight: false,
     userTrusted: Object.prototype.hasOwnProperty.call(trusted, vpaKey()),
   };
@@ -268,7 +269,7 @@ function load(i) {
   current = i; const s = SCN[i];
   $("payee").value = s.payee; $("vpa").value = s.vpa; $("amt").value = s.amount; $("msg").value = s.msg;
   $("past").value = s.past; $("age").value = s.age; $("rep").value = s.rep; $("usual").value = s.usual;
-  $("collect").checked = s.collect; $("mismatch").checked = s.mismatch; $("share").checked = s.share;
+  $("collect").checked = s.collect; $("merchant").checked = !!s.merchant; $("mismatch").checked = s.mismatch; $("share").checked = s.share;
   $("call").value = s.call;   // the warning language stays what the user picked (English by default)
   document.querySelectorAll("#chips button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
   closeAll(); update();
@@ -367,7 +368,7 @@ function finish(h, p) { try { speechSynthesis.cancel(); } catch (e) {} $("sheet"
 
 $("chips").innerHTML = SCN.map((s, i) => `<button aria-pressed="false" data-i="${i}">${esc(s.k)}</button>`).join("");
 $("chips").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) load(+b.dataset.i); });
-["payee","vpa","amt","msg","past","age","rep","usual","collect","mismatch","share","call","lang"].forEach((id) => $(id).addEventListener("input", () => { closeAll(); update(); }));
+["payee","vpa","amt","msg","past","age","rep","usual","merchant","collect","mismatch","share","call","lang"].forEach((id) => $(id).addEventListener("input", () => { closeAll(); update(); }));
 $("payBtn").addEventListener("click", pay);
 $("trustList").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-v]"); if (!b) return;
