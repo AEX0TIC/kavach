@@ -50,21 +50,22 @@ Kavach runs at the moment a user taps **Pay**. It reads the message that set up 
 3. [Three steps, not a block](#three-steps-not-a-block)
 4. [The signals](#the-signals)
 5. [Checking the QR](#checking-the-qr)
-6. [Payee model: mule accounts](#payee-model-mule-accounts)
-7. [Demo UPI directory](#demo-upi-directory)
-8. [False alarms and trusted payees](#false-alarms-and-trusted-payees)
-9. [Model quality page](#model-quality-page)
-10. [Training data](#training-data)
-11. [Model results](#model-results)
-12. [Why a calibrated linear model](#why-a-calibrated-linear-model)
-13. [Privacy](#privacy)
-14. [The app](#the-app)
-15. [Run it](#run-it)
-16. [Tests](#tests)
-17. [Files](#files)
-18. [Pilot (45 days)](#pilot-45-days)
-19. [Limitations](#limitations)
-20. [About me](#about-me)
+6. [NPCI rules](#npci-rules)
+7. [Payee model: mule accounts](#payee-model-mule-accounts)
+8. [Demo UPI directory](#demo-upi-directory)
+9. [False alarms and trusted payees](#false-alarms-and-trusted-payees)
+10. [Model quality page](#model-quality-page)
+11. [Training data](#training-data)
+12. [Model results](#model-results)
+13. [Why a calibrated linear model](#why-a-calibrated-linear-model)
+14. [Privacy](#privacy)
+15. [The app](#the-app)
+16. [Run it](#run-it)
+17. [Tests](#tests)
+18. [Files](#files)
+19. [Pilot (45 days)](#pilot-45-days)
+20. [Limitations](#limitations)
+21. [About me](#about-me)
 
 </details>
 
@@ -145,7 +146,8 @@ Weights are in log-odds. A positive weight pushes towards *Stop*; a negative one
 | QR or note says you will *receive* money | +1.6 | Paying a QR always sends money out |
 | Unknown UPI handle (not a known bank or app) | +0.8 | Made-up handles in hand-crafted QRs |
 | Look-alike letters (Cyrillic or Greek) in the UPI ID or name | +1.5 | `рaytm` with a Cyrillic р looks like `paytm` |
-| Collect request (money leaves when you approve) | +1.6 | The "refund" trick: you are asked to *approve* a request to *receive* money |
+| Collect request from a person | +3.5 | NPCI stopped person-to-person collect requests on 1 Oct 2025, so one from a person cannot be genuine |
+| Collect request from a verified merchant (money leaves when you approve) | +1.6 | The "refund" trick: you are asked to *approve* a request to *receive* money |
 | First payment to this payee | +0.8 | Scams almost always go to a new payee |
 | UPI ID created recently | +1.1 | Mule accounts are fresh |
 | Community scam reports on the UPI ID | +0.55 × log₂(1 + reports) | Grows slowly so one false report can't block a shop |
@@ -169,6 +171,21 @@ The weights in `web/kavach.js` are hand-set starting values; the pilot would lea
 - **Unknown handle** and **look-alike letters** (see the signals table).
 
 The first time a person or shop is scanned, the app **speaks the payee's name** aloud in the chosen language, so the user hears who they are about to pay.
+
+## NPCI rules
+
+The pay flow follows the UPI rules from NPCI, the body that runs UPI, up to the latest circulars found (September and October 2025). The rules live in `web/upi.js` (`limitFor`, `checkLimits`, `NPCI`) so they can be updated in one place.
+
+| Rule | What Kavach does | Source |
+|---|---|---|
+| Person to person: ₹1 lakh a payment and ₹1 lakh a day | Pay is disabled above the limit, with the reason and how much is left today (rolling 24 hours, counted from payment history on the phone) | NPCI; unchanged in the Aug 2025 circular |
+| Verified merchants in some categories may take more: capital markets, insurance, travel, tax and government ₹5 lakh a payment, ₹10 lakh a day; hospitals and education ₹5 lakh; jewellery ₹2 lakh a payment, ₹6 lakh a day | Limit chosen from the merchant's category code (MCC) in Paytm's directory. A merchant code typed into a QR never raises the limit of a personal account | NPCI circular effective 15 Sep 2025; earlier circulars for hospitals, education and tax |
+| About 20 person-to-person payments in 24 hours | The 21st is refused with a message | Commonly applied cap; banks may set their own |
+| Person-to-person collect requests stopped on 1 Oct 2025 | A payment request from a person is now its own reason, weight +3.5: "NPCI stopped payment requests from people on 1 October 2025. A request for money from a person is fake." Requests from verified merchants keep the old weight | NPCI/UPI/OC/220/2025-26 (29 Jul 2025) |
+| Only the bank's (CBS) name for the payee, no nicknames or QR names, on pay screens and in history | Pay screen, PIN screen, receipt and history show the bank name; a saved nickname appears only as "Saved as Mummy" | NPCI OC-101A, from 30 Jun 2025 |
+| UPI PIN is 4 or 6 digits, set by the bank | PIN pad accepts 4 or 6 digits | NPCI |
+
+Banks may set lower limits inside these ceilings. The ₹5,000 limit in the first 24 hours after a new UPI registration is applied by banks and is not modelled.
 
 ## Payee model: mule accounts
 
@@ -332,7 +349,7 @@ For the payee model the answer is different: account features interact (many pay
 1. **Pay anyone:** *Scan with camera* (phones), *Upload QR* (a photo or screenshot, or drag a QR image onto it on a laptop), or *Enter UPI ID*. Saved contacts are listed below.
 2. **Payee screen:** avatar, name, UPI ID, "On UPI since", the **bank-verified name** with a tick, and *Shop* for merchants. If the account or the QR looks wrong, a warning with the reasons and **Exit** first. If the payee is not a contact and nothing is wrong, an offer to **save the contact**. Saved contacts skip this screen.
 3. **Amount screen:** amount (fixed if the QR sets it), last payment to this person, a note, and an optional box to paste the SMS or WhatsApp that came with the payment. **Pay securely** runs the full check and shows Safe / Check first / Stop.
-4. **UPI PIN:** once the user goes ahead, a PIN screen with its own keypad asks for a 4-digit UPI PIN, as a real UPI app does after its checks. In the demo any 4 digits work; the PIN is never saved or sent. Then the receipt.
+4. **UPI PIN:** once the user goes ahead, a PIN screen with its own keypad asks for the UPI PIN (4 or 6 digits, as the bank sets it), as a real UPI app does after its checks. In the demo any 4 or 6 digits work; the PIN is never saved or sent. Then the receipt.
 
 <img src="docs/screens/message-check.png" alt="Check a message" width="180" align="right">
 
@@ -389,9 +406,9 @@ python upi_db.py             # writes the demo directory web/upi_db.json
 ## Tests
 
 ```bash
-node --test                                 # 26 engine tests: models, fusion, QR parsing, fuzzing, properties, languages, speed
+node --test                                 # 36 engine tests: models, fusion, QR parsing, NPCI rules, fuzzing, properties, languages, speed
 python tests/parity.py                      # phone engine vs scikit-learn on 4,838 messages (needs scikit-learn)
-node tests/e2e.js                           # 52 checks in headless Chrome: every flow, injection attempts, all 12 languages
+node tests/e2e.js                           # 62 checks in headless Chrome: every flow, NPCI limits, injection attempts, all 12 languages
 python tests/smoke.py                       # serves web/ on a spare port and loads every page and file
 python tests/smoke.py https://<your-site>   # the same checks on the hosted copy, after each deploy
 ```
@@ -406,7 +423,8 @@ python tests/smoke.py https://<your-site>   # the same checks on the hosted copy
 | Demo QR sheet | Every code on `qr.html` | Scam codes warn, safe codes pass, the website link is rejected |
 | Injection | HTML in a QR name and note, a saved contact name, a checked message, a shared message | Shown as text, never run |
 | Server | `../`, encoded traversal, `.git`, `.cert`, source files, POST/PUT | All refused |
-| End to end | Pay, PIN, receipt, history after reload, report and delete confirmations, Stop flow, 12 languages | 52/52 |
+| NPCI rules | Limits per payment, per day and per category, 20-a-day count, collect requests from people, 4 or 6-digit PIN | All enforced, edges exact (₹1,00,000 allowed, ₹1,00,001 refused) |
+| End to end | Pay, PIN, receipt, history after reload, report and delete confirmations, NPCI limits and bank names, Stop flow, 12 languages | 62/62 |
 | Speed | Budget phone: 6× slower CPU, 1.6 Mbps, 150 ms latency | 0.7 ms per message check; first visit 7.5 s, then 0.35 s; opens offline |
 
 The first visit is mostly downloading 1 MB of uncompressed files; static hosts that compress (Netlify, Cloudflare Pages) send about a third of that.
@@ -426,6 +444,7 @@ tests/smoke.py          smoke test for a local or hosted copy of the site
 tests/rigorous.test.js  fuzzing, property, robustness, demo-sheet, translation and speed tests
 tests/parity.py         phone engine vs scikit-learn on 4,838 messages
 tests/e2e.js            end-to-end test in headless Chrome
+tests/npci.test.js      NPCI limits, collect-request rule and PIN length
 model/dataset.py        seed dataset (templates + slot filling)
 model/extra_data.py     official-advisory scam messages, extra normal messages, UCI split, real test quotes
 model/regional_data.py  Tamil, Telugu, Kannada, Marathi, Gujarati, Odia, Malayalam and Punjabi templates
