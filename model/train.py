@@ -3,7 +3,10 @@
 Two heads share one char_wb n-gram TF-IDF (works across English, Hinglish,
 Hindi, Bengali, Tamil, Telugu, Kannada, Marathi, Gujarati, Odia, Malayalam
 and Punjabi):
-  * scam head  - binary: is this message trying to scam the user?
+  * scam head  - binary: is this message trying to scam the user? A linear SGD
+                 classifier (modified Huber loss), calibrated to a probability with
+                 Platt scaling on out-of-fold scores. The calibration is folded into
+                 the exported weights, so the browser still computes sigmoid(w.x + b).
   * type head  - which scam playbook (KYC, digital arrest, refund-collect, ...)
 Output: ../web/model.json, read by kavach.js in the browser.
 
@@ -16,7 +19,7 @@ import numpy as np
 warnings.filterwarnings("ignore", category=FutureWarning)
 sys.stdout.reconfigure(encoding="utf-8")
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
+from sklearn.linear_model import LogisticRegression, SGDClassifier
 from sklearn.model_selection import GroupKFold
 from dataset import build
 from extra_data import extra_rows, uci_ham_split, OFFICIAL_QUOTES
@@ -37,18 +40,30 @@ def vec():
                            sublinear_tf=True, lowercase=True)
 
 def clf():
-    return LogisticRegression(C=C_REG, max_iter=3000)
+    # compare_models.py: on held-out patterns SGD (modified Huber) beats logistic regression on
+    # precision, recall and false alarms, and is stable across random seeds. --seed-only keeps the old model.
+    if SEED_ONLY:
+        return LogisticRegression(C=C_REG, max_iter=3000)
+    return SGDClassifier(loss="modified_huber", alpha=1e-4, random_state=0)
+
+sigmoid = lambda z: 1 / (1 + np.exp(-z))
 
 # 1. Held-out patterns: whole templates held out -> scored only on phrasings never seen.
-tp = fp = fn = tn = 0
-oof = np.zeros(len(X))  # out-of-fold P(scam), for the threshold curve
+oof_raw = np.zeros(len(X))  # out-of-fold decision scores
 for tr, te in GroupKFold(n_splits=5).split(X, y, g):
     v = vec(); c = clf()
     c.fit(v.fit_transform([X[i] for i in tr]), yb[tr])
-    oof[te] = c.predict_proba(v.transform([X[i] for i in te]))[:, 1]
-    p = oof[te] > 0.5
-    t = yb[te] == 1
-    tp += (p & t).sum(); fp += (p & ~t).sum(); fn += (~p & t).sum(); tn += (~p & ~t).sum()
+    oof_raw[te] = c.decision_function(v.transform([X[i] for i in te]))
+# Platt scaling: P(scam) = sigmoid(A * score + B), fitted on the out-of-fold scores only.
+# For logistic regression the score is already the log-odds (A = 1, B = 0).
+if SEED_ONLY:
+    A, B = 1.0, 0.0
+else:
+    platt = LogisticRegression(C=1e6, max_iter=1000).fit(oof_raw.reshape(-1, 1), yb)
+    A, B = float(platt.coef_[0, 0]), float(platt.intercept_[0])
+oof = sigmoid(A * oof_raw + B)  # out-of-fold P(scam), for the threshold curve
+p = oof > 0.5; t = yb == 1
+tp, fp, fn, tn = (p & t).sum(), (p & ~t).sum(), (~p & t).sum(), (~p & ~t).sum()
 P, R, FA = tp / (tp + fp), tp / (tp + fn), fp / (fp + tn)
 
 # Per-language held-out results for the regional languages (group prefix = language code).
@@ -67,7 +82,7 @@ v = vec(); M = v.fit_transform(X)
 scam = clf().fit(M, yb)
 mask = y != "legit"
 typ = LogisticRegression(C=C_REG, max_iter=3000).fit(M[mask], y[mask])
-pscam = lambda texts: scam.predict_proba(v.transform(texts))[:, 1]
+pscam = lambda texts: sigmoid(A * scam.decision_function(v.transform(texts)) + B)
 
 # 3. Real-message tests (never trained on).
 _, uci_test = uci_ham_split()
@@ -92,6 +107,7 @@ quotes = [{"text": q[0][:60], "p_scam": round(float(p), 3), "type": t, "expected
 q_caught = int((q_p > 0.5).sum())
 
 print(f"data: {'seed templates only' if SEED_ONLY else 'seed + extra'} | samples {len(X)} | patterns {len(set(g))}")
+print(f"scam head: {'logistic regression' if SEED_ONLY else 'SGD (modified Huber)'}, Platt A={A:.3f} B={B:.3f}")
 print(f"held-out patterns: precision {P:.3f} recall {R:.3f} false-alarm rate {FA:.3f}")
 print(f"real normal SMS (UCI, {len(uci_test)} unseen): false-alarm rate {uci_fa:.4f} ({int((uci_p > 0.5).sum())} messages)")
 for b in by_lang:
@@ -111,7 +127,7 @@ r3 = lambda a: [round(float(x), 3) for x in a]
 out = {
     "ngram": [2, 4], "vocab": {k: int(i) for k, i in v.vocabulary_.items()},
     "idf": [round(float(x), 4) for x in v.idf_],
-    "scam": {"coef": r3(scam.coef_[0]), "intercept": round(float(scam.intercept_[0]), 4)},
+    "scam": {"coef": r3(A * scam.coef_[0]), "intercept": round(float(A * scam.intercept_[0] + B), 4)},
     "type": {"classes": list(typ.classes_), "coef": [r3(row) for row in typ.coef_],
              "intercept": r3(typ.intercept_)},
     "eval": {"precision": round(float(P), 2), "recall": round(float(R), 2),

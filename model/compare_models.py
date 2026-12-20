@@ -1,4 +1,4 @@
-"""Is logistic regression the right message model? Compare it with other families.
+"""Which message model? Compare model families on the same held-out test.
 
 Same data and same test as train.py: whole templates are held out (GroupKFold),
 so every score is on phrasings the model never saw, plus the 4,027 real UCI
@@ -28,21 +28,29 @@ X = [r[0] for r in rows]; y = np.array([r[1] != "legit" for r in rows]).astype(i
 _, uci = uci_ham_split()
 
 MODELS = {
-    "Logistic regression (current)": lambda: LogisticRegression(C=10, max_iter=3000),
+    "Logistic regression (previous)": lambda: LogisticRegression(C=10, max_iter=3000),
     "Linear SVM": lambda: CalibratedClassifierCV(LinearSVC(C=1.0), cv=3),
     "Naive Bayes (complement)": lambda: ComplementNB(alpha=0.3),
-    "SGD (modified Huber)": lambda: SGDClassifier(loss="modified_huber", alpha=1e-4, random_state=0),
+    # Scored exactly as train.py uses it: decision scores calibrated with Platt scaling.
+    "SGD, modified Huber, calibrated (current)": lambda: SGDClassifier(loss="modified_huber", alpha=1e-4, random_state=0),
     "Random forest (300 trees)": lambda: RandomForestClassifier(n_estimators=300, n_jobs=-1, random_state=0),
     "Neural network (1 hidden layer, 64)": lambda: MLPClassifier(hidden_layer_sizes=(64,), max_iter=300, random_state=0),
 }
 vec = lambda: TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4), max_features=4000, sublinear_tf=True)
 out = []
 for name, mk in MODELS.items():
-    t0 = time.time(); oof = np.zeros(len(X)); uci_fa = []
+    t0 = time.time(); oof = np.zeros(len(X)); uci_s = []
+    calibrate = "calibrated" in name
+    score = (lambda m, M: m.decision_function(M)) if calibrate else (lambda m, M: m.predict_proba(M)[:, 1])
     for tr, te in GroupKFold(n_splits=5).split(X, y, g):
         v = vec(); m = mk().fit(v.fit_transform([X[i] for i in tr]), y[tr])
-        oof[te] = m.predict_proba(v.transform([X[i] for i in te]))[:, 1]
-        uci_fa.append(float((m.predict_proba(v.transform(uci))[:, 1] > 0.5).mean()))
+        oof[te] = score(m, v.transform([X[i] for i in te]))
+        uci_s.append(score(m, v.transform(uci)))
+    if calibrate:   # Platt scaling on the out-of-fold scores, as in train.py
+        pl = LogisticRegression(C=1e6, max_iter=1000).fit(oof.reshape(-1, 1), y)
+        A, B = pl.coef_[0, 0], pl.intercept_[0]
+        oof = 1 / (1 + np.exp(-(A * oof + B))); uci_s = [1 / (1 + np.exp(-(A * u + B))) for u in uci_s]
+    uci_fa = [float((u > 0.5).mean()) for u in uci_s]
     p = oof > 0.5; t = y == 1
     tp, fp, fn, tn = (p & t).sum(), (p & ~t).sum(), (~p & t).sum(), (~p & ~t).sum()
     r = {"model": name, "precision": round(float(tp / max(1, tp + fp)), 3), "recall": round(float(tp / max(1, tp + fn)), 3),
