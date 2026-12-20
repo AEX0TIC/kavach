@@ -1,15 +1,49 @@
-# Kavach: stops a UPI scam before you pay
+<div align="center">
 
-Concept prototype for the **Paytm Build for India AI Hackathon (Bengaluru)**, theme *Cross-Cutting Plays → Trust as a product feature*.
-By Preet Parekh. Not a Paytm product.
+<img src="docs/banner.svg" alt="Kavach: stops a UPI scam in the second before you pay" width="100%">
 
-Kavach runs at the moment a user taps **Pay**. It reads the message that set up the payment (SMS, WhatsApp, call script), combines it with what the app already knows about the payee and the user, and, if the payment looks like a scam, shows a short warning in the user's language with **Cancel** first. Before that, it checks **who** is being paid (does the account behave like a mule account?) and **the QR itself** (does the name on the QR match the bank account?). It works in the **12 languages Paytm offers**: English, Hindi, Hinglish, Bengali, Odia, Marathi, Malayalam, Kannada, Tamil, Telugu, Gujarati and Punjabi.
+<br><br>
 
-Take the model away and there is nothing left: the product *is* the scam detection.
+![Languages](https://img.shields.io/badge/languages-12-1a2fb8?style=flat-square)
+![On-device](https://img.shields.io/badge/runs-on%20the%20phone-0f7b55?style=flat-square)
+![Message model](https://img.shields.io/badge/message%20model-359%20KB-1450c8?style=flat-square)
+![Payee model](https://img.shields.io/badge/payee%20model-40%20KB-1450c8?style=flat-square)
+![No build step](https://img.shields.io/badge/build%20step-none-5d6679?style=flat-square)
+![License](https://img.shields.io/badge/license-MIT-5d6679?style=flat-square)
+
+**[Run it](#run-it)** · **[How it works](#how-it-works)** · **[Results](#model-results)** · **[Tests](#tests)** · **[About me](#about-me)**
+
+</div>
 
 ---
 
-## Contents
+Concept prototype for the **Paytm Build for India AI Hackathon (Bengaluru)**, theme *Cross-Cutting Plays → Trust as a product feature*. By Preet Parekh. Not a Paytm product.
+
+Kavach runs at the moment a user taps **Pay**. It reads the message that set up the payment (SMS, WhatsApp, call script), combines it with what the app already knows about the payee and the user, and, if the payment looks like a scam, shows a short warning in the user's language with **Cancel** first. Before that, it checks **who** is being paid (does the account behave like a mule account?) and **the QR itself** (does the name on the QR match the bank account?). It works in the **12 languages Paytm offers**: English, Hindi, Hinglish, Bengali, Odia, Marathi, Malayalam, Kannada, Tamil, Telugu, Gujarati and Punjabi.
+
+> Take the model away and there is nothing left: the product *is* the scam detection.
+
+## See it
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/screens/home.png" alt="Home screen" width="200"></td>
+    <td align="center" width="25%"><img src="docs/screens/payee-warning.png" alt="Warning on a risky payee" width="200"></td>
+    <td align="center" width="25%"><img src="docs/screens/stop.png" alt="Stop warning after Pay" width="200"></td>
+    <td align="center" width="25%"><img src="docs/screens/stop-hindi.png" alt="The same warning in Hindi" width="200"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Pay anyone</b><br><sub>Scan, upload a QR or type a UPI ID</sub></td>
+    <td align="center"><b>Checks the payee first</b><br><sub>Mule-account signs before the amount</sub></td>
+    <td align="center"><b>Stop, with reasons</b><br><sub>Cancel first, Pay anyway waits 10 s</sub></td>
+    <td align="center"><b>In the user's language</b><br><sub>All 12, and read aloud</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/results.svg" alt="Message model: precision 0.92, recall 0.89, false alarms 4.8%, real SMS false alarms 0.05%" width="100%"></p>
+
+<details>
+<summary><b>Contents</b></summary>
 
 1. [The problem](#the-problem)
 2. [How it works](#how-it-works)
@@ -32,37 +66,41 @@ Take the model away and there is nothing left: the product *is* the scam detecti
 19. [Limitations](#limitations)
 20. [About me](#about-me)
 
----
+</details>
 
 ## The problem
 
 Most UPI scams are not hacks. The victim is talked into paying: a "refund" that is really a collect request, a fake KYC deadline, a "digital arrest" call, a task job that asks for a deposit. Bank-side fraud models see the payment only after the user has approved it, and by then the money is gone. The one moment where the app can still help is the second between the scam message and the Pay button.
 
+<div align="center">
+
+| UPI fraud cases, FY 2024-25 | Money lost in them |
+|:---:|:---:|
+| **12.64 lakh** | **₹981 crore** |
+
+<sub>Finance Ministry reply in the Lok Sabha, 15 Dec 2025</sub>
+
+</div>
+
 ## How it works
 
-```
-   UPI QR or UPI ID          payee account             message + pay screen
-          │                        │                            │
-          ▼                        ▼                            ▼
- ┌──────────────────┐   ┌──────────────────────┐   ┌──────────────────────────┐
- │ 1. QR checks     │   │ 2. Payee model       │   │ 3. Message model         │
- │ valid UPI QR?    │   │ gradient-boosted     │   │ char n-gram TF-IDF       │
- │ QR name vs bank  │   │ trees on 14 account  │   │ + linear model (SGD)     │
- │ name, shop code, │   │ features → P(mule)   │   │ → P(scam), scam type     │
- │ look-alikes…     │   └──────────┬───────────┘   │ + call, screen share,    │
- └────────┬─────────┘              │               │ amount, collect…         │
-          │                        │               └────────────┬─────────────┘
-          └────────────────────────┼────────────────────────────┘
-                                   ▼
-                  ┌──────────────────────────────────┐
-                  │ 4. Fusion (log-odds sum)          │
-                  │ → one risk score 0–1              │
-                  └────────────────┬─────────────────┘
-                                   ▼
-                  ┌──────────────────────────────────┐
-                  │ 5. Safe / Check first / Stop      │
-                  │ top reasons in 12 languages       │
-                  └──────────────────────────────────┘
+```mermaid
+flowchart LR
+    Q["UPI QR or UPI ID"] --> A
+    P["Payee account"] --> B
+    M["Message + pay screen"] --> C
+    A["1 · QR checks<br/>valid UPI QR, QR name vs bank name,<br/>shop code, look-alike letters"] --> F
+    B["2 · Payee model<br/>gradient-boosted trees<br/>14 account features → P(mule)"] --> F
+    C["3 · Message model<br/>char n-gram TF-IDF + calibrated SGD<br/>→ P(scam) and scam type<br/>+ call, screen share, amount, collect"] --> F
+    F["4 · Fusion<br/>log-odds sum → one risk score"] --> S
+    S["5 · Safe / Check first / Stop<br/>top reasons in 12 languages, spoken"]
+
+    classDef input fill:#f4f5f8,stroke:#c9ced8,color:#101828
+    classDef model fill:#e8f0fe,stroke:#1450c8,color:#0b3a9c
+    classDef out fill:#1a2fb8,stroke:#0b2a7a,color:#ffffff
+    class Q,P,M input
+    class A,B,C,F model
+    class S out
 ```
 
 | Step | What happens |
@@ -79,6 +117,8 @@ Both models are trained in Python (scikit-learn) and exported as JSON (`web/mode
 ## Three steps, not a block
 
 A guard that blocks too often gets switched off. Kavach never blocks a payment on its own: it warns in three steps, and the user always has the final say.
+
+<p align="center"><img src="docs/risk-steps.svg" alt="Risk below 0.35 is Safe, 0.35 to 0.70 is Check first, 0.70 and above is Stop" width="100%"></p>
 
 | Risk | Step | What the user sees |
 |---|---|---|
@@ -150,6 +190,10 @@ The first version of the simulation was too easy (AUC 1.0), which is a sign of f
 
 ## Demo UPI directory
 
+
+<details>
+<summary>12 contacts, 11 shops, 10 scam accounts, 6 mules: what is in it</summary>
+
 `web/upi_db.json` (written by `model/upi_db.py`) stands in for what a UPI app already knows. All names and UPI IDs are made up.
 
 - **12 saved contacts** with payment history: family (Mummy, Papa, Khushi Didi, Nanaji, Ritika Mausi), friends, a roommate and a landlady.
@@ -157,6 +201,8 @@ The first version of the simulation was too easy (AUC 1.0), which is a sign of f
 - **10 scam accounts** (fake KYC desk, power-cut officer, refund desk, task job, "RBI verification", fake customer care, customs fee, army-officer OLX seller, KBC lottery, a stock-market "mentor"), **6 mule accounts**, and **one swapped shop sticker**.
 
 Each account has a bank-verified name, an "on UPI since" date and the 14 features above. Scam and mule accounts score 0.95 or more on the payee model except the careful investment mentor (0.62), which gets *Check first* and is stopped once a large amount is entered. Contacts and shops score below 0.03.
+
+</details>
 
 ## False alarms and trusted payees
 
@@ -170,6 +216,10 @@ False alarms are the real enemy of a scam guard, so the prototype handles them i
 Example from the demo: paying ₹20 to a new tea stall scores 0.21 (*Safe*, no warning at all), even though it is a first payment, because nothing else looks wrong.
 
 ## Model quality page
+
+
+<details>
+<summary>What the page shows</summary>
 
 `web/quality.html` (the *Model quality* button in the app) shows how good the models are, on data they never saw during training:
 
@@ -185,7 +235,13 @@ Example from the demo: paying ₹20 to a new tea stall scores 0.21 (*Safe*, no w
 
 All numbers come from `web/model.json` and `web/payee_model.json`, written by `model/train.py` and `model/train_payee.py`, so the page updates itself when the model is retrained.
 
+</details>
+
 ## Training data
+
+
+<details>
+<summary>Sources and counts</summary>
 
 | Data | Count | Source |
 |---|---|---|
@@ -198,6 +254,8 @@ All numbers come from `web/model.json` and `web/payee_model.json`, written by `m
 UCI "spam" is marketing spam, not scams, so it is not used.
 
 Datasets that were looked at but are not used by the message model: **PaySim** (synthetic mobile-money transactions) and **Elliptic** (Bitcoin transaction graph). They are transaction-level data with no message text. They are not Indian UPI data either, so the payee model uses its own simulation instead (see [payee model](#payee-model-mule-accounts)).
+
+</details>
 
 ## Model results
 
@@ -225,14 +283,14 @@ Held-out patterns in each language (whole wordings kept out of training), messag
 
 | Language | Scams caught | False alarms |
 |---|---|---|
-| Tamil | 85.7% | 0.4% |
-| Telugu | 92.9% | 5.0% |
-| Kannada | 92.9% | 10.0% |
-| Marathi | 92.9% | 4.6% |
-| Gujarati | 92.9% | 0.8% |
-| Odia | 100% | 10.8% |
-| Malayalam | 92.9% | 5.0% |
-| Punjabi | 88.7% | 6.2% |
+| Tamil | `█████████████████░░░` 85.7% | 0.4% |
+| Telugu | `███████████████████░` 92.9% | 5.0% |
+| Kannada | `███████████████████░` 92.9% | 10.0% |
+| Marathi | `███████████████████░` 92.9% | 4.6% |
+| Gujarati | `███████████████████░` 92.9% | 0.8% |
+| Odia | `████████████████████` 100% | 10.8% |
+| Malayalam | `███████████████████░` 92.9% | 5.0% |
+| Punjabi | `██████████████████░░` 88.7% | 6.2% |
 
 The first version had only 8 normal messages per language and false alarms of 25–43%: the model was learning "this script means scam". Adding 8 more everyday messages per language (chats, salary, recharge, school fees) brought them down to 5–12%. Each language then had only one OTP notice, one electricity bill and one "rent sent" message, so with that one held out the model flagged normal OTP and bill messages in that script. A second, differently worded message of each kind, plus a family message and a second drugs-parcel scam per language, together with the switch to the calibrated SGD model, brought the average regional false-alarm rate from 7.1% to 5.4% and raised the average share of scams caught from 89.4% to 92.4%. Kannada and Odia (10–11%) are still the weakest on false alarms.
 
@@ -243,6 +301,8 @@ This is still a seed model. Production would train on consented user reports and
 ## Why a calibrated linear model
 
 Other model families were trained on the same features and scored on the same held-out patterns (`model/compare_models.py`):
+
+<p align="center"><img src="docs/models.svg" alt="Recall against false alarms for six model families; calibrated SGD is top left" width="100%"></p>
 
 | Model | Precision | Recall | False alarms | False alarms, real SMS |
 |---|---|---|---|---|
@@ -273,6 +333,8 @@ For the payee model the answer is different: account features interact (many pay
 2. **Payee screen:** avatar, name, UPI ID, "On UPI since", the **bank-verified name** with a tick, and *Shop* for merchants. If the account or the QR looks wrong, a warning with the reasons and **Exit** first. If the payee is not a contact and nothing is wrong, an offer to **save the contact**. Saved contacts skip this screen.
 3. **Amount screen:** amount (fixed if the QR sets it), last payment to this person, a note, and an optional box to paste the SMS or WhatsApp that came with the payment. **Pay securely** runs the full check and shows Safe / Check first / Stop.
 4. **UPI PIN:** once the user goes ahead, a PIN screen with its own keypad asks for a 4-digit UPI PIN, as a real UPI app does after its checks. In the demo any 4 digits work; the PIN is never saved or sent. Then the receipt.
+
+<img src="docs/screens/message-check.png" alt="Check a message" width="180" align="right">
 
 **Check a message:** long-press a suspicious SMS, tap *Share → Kavach* (installed app) or paste it under *Check a message*. Kavach gives a verdict and the scam type on the phone, reads it aloud, and keeps the message for the next payment, so it already counts on the payee screen.
 
@@ -336,6 +398,10 @@ The smoke test needs only Python. It fetches every page, every file the pages, t
 
 ## Files
 
+
+<details>
+<summary>Every file and what it does</summary>
+
 ```
 serve.py                local server: http + https for the phone camera, security headers
 tests/engine.test.js    engine tests (node --test)
@@ -364,6 +430,8 @@ web/quality.html        model quality for both models
 web/manifest.webmanifest, sw.js, icons/   install to home screen, offline use, share target
 web/vendor/             jsQR (Apache 2.0) to read QR codes, qrcode-generator (MIT) to draw them
 ```
+
+</details>
 
 ## Pilot (45 days)
 
