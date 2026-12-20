@@ -51,21 +51,22 @@ Kavach runs at the moment a user taps **Pay**. It reads the message that set up 
 4. [The signals](#the-signals)
 5. [Checking the QR](#checking-the-qr)
 6. [NPCI rules](#npci-rules)
-7. [Payee model: mule accounts](#payee-model-mule-accounts)
-8. [Demo UPI directory](#demo-upi-directory)
-9. [False alarms and trusted payees](#false-alarms-and-trusted-payees)
-10. [Model quality page](#model-quality-page)
-11. [Training data](#training-data)
-12. [Model results](#model-results)
-13. [Why a calibrated linear model](#why-a-calibrated-linear-model)
-14. [Privacy](#privacy)
-15. [The app](#the-app)
-16. [Run it](#run-it)
-17. [Tests](#tests)
-18. [Files](#files)
-19. [Pilot (45 days)](#pilot-45-days)
-20. [Limitations](#limitations)
-21. [About me](#about-me)
+7. [UPI AutoPay](#upi-autopay)
+8. [Payee model: mule accounts](#payee-model-mule-accounts)
+9. [Demo UPI directory](#demo-upi-directory)
+10. [False alarms and trusted payees](#false-alarms-and-trusted-payees)
+11. [Model quality page](#model-quality-page)
+12. [Training data](#training-data)
+13. [Model results](#model-results)
+14. [Why a calibrated linear model](#why-a-calibrated-linear-model)
+15. [Privacy](#privacy)
+16. [The app](#the-app)
+17. [Run it](#run-it)
+18. [Tests](#tests)
+19. [Files](#files)
+20. [Pilot (45 days)](#pilot-45-days)
+21. [Limitations](#limitations)
+22. [About me](#about-me)
 
 </details>
 
@@ -148,6 +149,10 @@ Weights are in log-odds. A positive weight pushes towards *Stop*; a negative one
 | Look-alike letters (Cyrillic or Greek) in the UPI ID or name | +1.5 | `рaytm` with a Cyrillic р looks like `paytm` |
 | Collect request from a person | +3.5 | NPCI stopped person-to-person collect requests on 1 Oct 2025, so one from a person cannot be genuine |
 | Collect request from a verified merchant (money leaves when you approve) | +1.6 | The "refund" trick: you are asked to *approve* a request to *receive* money |
+| AutoPay set up by a person | +3.0 | AutoPay is for registered merchants; a person asking you to approve one is a scam |
+| AutoPay with *receive*, *refund* or *cashback* wording | +2.4 | Replaces the QR row above on a mandate: approving lets them take money again and again |
+| AutoPay cap ten times or more what the note or message said (and ₹2,000 or more) | +1.8 | "Approve ₹1 to verify" on a mandate that can take ₹15,000 |
+| AutoPay that reached the user as a link or request | +1.2 | Real ones start in the company's own app or website |
 | First payment to this payee | +0.8 | Scams almost always go to a new payee |
 | UPI ID created recently | +1.1 | Mule accounts are fresh |
 | Community scam reports on the UPI ID | +0.55 × log₂(1 + reports) | Grows slowly so one false report can't block a shop |
@@ -164,7 +169,7 @@ The weights in `web/kavach.js` are hand-set starting values; the pilot would lea
 
 `web/upi.js` reads the QR before anything else. If it is not a valid UPI payment QR, the app says **Invalid QR** and stops: no payee screen, no amount.
 
-- **Format:** must start with `upi://pay?`, at most 2,000 characters, no repeated fields (two `pa=` values is a known trick to show one payee and pay another), a valid UPI ID, currency INR, a sane amount, a 4-digit merchant code.
+- **Format:** must start with `upi://pay?` (or `upi://mandate?` for AutoPay, see below), at most 2,000 characters, no repeated fields (two `pa=` values is a known trick to show one payee and pay another), a valid UPI ID, currency INR, a sane amount, a 4-digit merchant code.
 - **Name vs bank name:** the name printed in the QR (`pn`) is free text anyone can type. Kavach compares it with the bank-verified name of the account. "SBI KYC Desk" paying to *Ramesh Kumar Yadav* is a scam front; "Sharma Kirana Store" paying to *Manoj Kumar Paswan* is a swapped sticker.
 - **Shop code on a personal account:** a merchant QR whose money goes to a personal account.
 - **"Receive" wording:** "scan to receive refund" or "cashback" in the QR, in several languages.
@@ -186,6 +191,35 @@ The pay flow follows the UPI rules from NPCI, the body that runs UPI, up to the 
 | UPI PIN is 4 or 6 digits, set by the bank | PIN pad accepts 4 or 6 digits | NPCI |
 
 Banks may set lower limits inside these ceilings. The ₹5,000 limit in the first 24 hours after a new UPI registration is applied by banks and is not modelled.
+
+## UPI AutoPay
+
+UPI AutoPay (an e-mandate) is how subscriptions, SIPs, insurance premiums and EMIs collect money every month. Most of it is genuine, so Kavach does not warn about AutoPay as such. It warns about the ways mandates are abused, which have grown since person-to-person collect requests ended in October 2025.
+
+**How it works in UPI:** approving a mandate needs the UPI PIN but moves no money. Later debits up to ₹15,000 go through without the PIN (₹1 lakh for mutual funds, insurance premiums and credit card bills, RBI, December 2023), and the bank sends a notice at least 24 hours before each one. Any mandate can be paused or cancelled from the UPI app.
+
+**What Kavach reads:** `upi://mandate?` links and QRs with the cap (`am`, `amrule`), how often (`recur`: monthly, yearly, "whenever they ask"…) and the end date (`validityend`). A mandate without an amount is rejected; an unknown frequency is treated as "whenever they ask".
+
+| Trick | What Kavach does |
+|---|---|
+| A person asks you to set up AutoPay ("I'll send your refund through AutoPay") | +3.0: "A person is asking you to set up AutoPay. AutoPay is only for registered businesses." |
+| "Approve AutoPay to receive your refund / cashback" | +2.4: "AutoPay never brings money in. Approving it lets them take money from you again and again." |
+| "Approve ₹1 to verify KYC" on a mandate that can take ₹15,000 | +1.8: "You were told ₹1, but this AutoPay lets them take up to ₹15,000 each time." The amount told is read from the note or the pasted message |
+| A mandate link sent over WhatsApp or SMS | +1.2 when it is shared into the app: "You did not start this AutoPay." |
+
+The AutoPay reasons are shown first, because they say plainly what approving does. The usual checks still apply: the payee model, scam reports, a live call, screen sharing, and the cap compared with the user's usual payment.
+
+A genuine mandate shows an AutoPay panel on the amount screen: *Up to ₹1,499 every month*, *Valid until 31 Dec 2027*, and "No money moves now. Later debits up to ₹15,000 go through without your PIN. You can cancel AutoPay any time in your UPI app." Approving it asks for the PIN and ends on an *AutoPay set up* receipt; it is not added to payment history, since no money moved. Only the per-payment limit applies to the cap.
+
+| Mandate | Risk | Level |
+|---|---|---|
+| Gym, ₹1,499 a month, registered merchant | 0.04 | Safe |
+| Electricity bill, up to ₹5,000 when billed | 0.01 | Safe |
+| Mutual fund SIP, ₹5,000 a month, new merchant | 0.34 | Safe |
+| Refund Desk (a person), "approve AutoPay to receive your refund" | 1.00 | Stop |
+| Shell merchant, "approve Rs 1 AutoPay to complete KYC", cap ₹15,000 | 0.99 | Stop |
+
+Kavach does not yet list or cancel mandates that are already active; in Paytm that would sit next to the existing AutoPay list.
 
 ## Payee model: mule accounts
 
@@ -353,6 +387,8 @@ For the payee model the answer is different: account features interact (many pay
 
 <img src="docs/screens/message-check.png" alt="Check a message" width="180" align="right">
 
+**AutoPay:** an AutoPay QR or link opens the same payee check, then an AutoPay panel with the cap, how often, the end date and the PIN-free debit limit, and an *Approve AutoPay* button. See [UPI AutoPay](#upi-autopay).
+
 **Check a message:** long-press a suspicious SMS, tap *Share → Kavach* (installed app) or paste it under *Check a message*. Kavach gives a verdict and the scam type on the phone, reads it aloud, and keeps the message for the next payment, so it already counts on the payee screen.
 
 **After a scam:** the receipt has an *I've been scammed* button. It offers 1930 (the cyber fraud helpline) to call, the cybercrime.gov.in link, and the complaint details ready to copy (payee, UPI ID, amount, time, reference number). Reporting the account so others are warned is a separate button that asks *Are you sure?* first, so one tap never flags a contact by mistake. The first hour matters: banks can freeze money that is reported fast.
@@ -369,7 +405,7 @@ Phone signals a web page cannot read (a live call, a screen-sharing app) are set
 
 No money ever moves: every payment ends on a demo receipt with a made-up reference number. Kavach's check runs *before* the PIN, because once the PIN is entered the money is gone.
 
-`web/qr.html` is a sheet of test QR codes from the demo directory (five scams including a swapped shop sticker, three safe, one invalid), each with a download link for laptop testing. `web/lab.html` shows the same engine with every signal and weight visible.
+`web/qr.html` is a sheet of test QR codes from the demo directory (seven scams including a swapped shop sticker and two AutoPay tricks, four safe including a gym AutoPay, one invalid), each with a download link for laptop testing. `web/lab.html` shows the same engine with every signal and weight visible.
 
 ### Many users at once
 
@@ -406,9 +442,9 @@ python upi_db.py             # writes the demo directory web/upi_db.json
 ## Tests
 
 ```bash
-node --test                                 # 36 engine tests: models, fusion, QR parsing, NPCI rules, fuzzing, properties, languages, speed
+node --test                                 # 48 engine tests: models, fusion, QR parsing, NPCI rules, AutoPay, fuzzing, properties, languages, speed
 python tests/parity.py                      # phone engine vs scikit-learn on 4,838 messages (needs scikit-learn)
-node tests/e2e.js                           # 62 checks in headless Chrome: every flow, NPCI limits, injection attempts, all 12 languages
+node tests/e2e.js                           # 73 checks in headless Chrome: every flow, NPCI limits, AutoPay, injection attempts, all 12 languages
 python tests/smoke.py                       # serves web/ on a spare port and loads every page and file
 python tests/smoke.py https://<your-site>   # the same checks on the hosted copy, after each deploy
 ```
@@ -424,7 +460,8 @@ python tests/smoke.py https://<your-site>   # the same checks on the hosted copy
 | Injection | HTML in a QR name and note, a saved contact name, a checked message, a shared message | Shown as text, never run |
 | Server | `../`, encoded traversal, `.git`, `.cert`, source files, POST/PUT | All refused |
 | NPCI rules | Limits per payment, per day and per category, 20-a-day count, collect requests from people, 4 or 6-digit PIN | All enforced, edges exact (₹1,00,000 allowed, ₹1,00,001 refused) |
-| End to end | Pay, PIN, receipt, history after reload, report and delete confirmations, NPCI limits and bank names, Stop flow, 12 languages | 62/62 |
+| AutoPay | Reading mandate links, genuine mandates (gym, electricity, streaming, SIP), refund and "₹1" mandate tricks, mandates from people, the per-payment limit and PIN-free debit limits | Genuine ones safe, every trick caught |
+| End to end | Pay, PIN, receipt, history after reload, report and delete confirmations, NPCI limits and bank names, AutoPay approve and Stop, Stop flow, 12 languages | 73/73 |
 | Speed | Budget phone: 6× slower CPU, 1.6 Mbps, 150 ms latency | 0.7 ms per message check; first visit 7.5 s, then 0.35 s; opens offline |
 
 The first visit is mostly downloading 1 MB of uncompressed files; static hosts that compress (Netlify, Cloudflare Pages) send about a third of that.
