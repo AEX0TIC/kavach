@@ -442,7 +442,7 @@ No money ever moves: every payment ends on a demo receipt with a made-up referen
 
 ### Many users at once
 
-There is no server. The models (360 KB and 40 KB) and the app are static files, and every check runs on the user's own phone. Hosted on any static host (GitHub Pages, Netlify, Cloudflare Pages), a whole room can use it at the same time; the host's CDN only serves files. After the first visit the app also works offline.
+There is no server. The models (360 KB and 40 KB) and the app are static files, and every check runs on the user's own phone. Hosted on any static host (Vercel, Netlify, Cloudflare Pages), a whole room can use it at the same time; the host's CDN only serves files. After the first visit the app also works offline.
 
 ## Run it
 
@@ -469,10 +469,9 @@ It is a static site with no build step: every host just serves the `web/` folder
 | **Cloudflare Pages** | *Workers & Pages → Pages → Connect to Git →* `kavach`; build command empty, output directory `web` | headers in `web/_headers` |
 | **Render** | *New → Blueprint →* `kavach` | `render.yaml` (static site from `web`) |
 | **Firebase Hosting** | `firebase deploy --only hosting` | `firebase.json` (public `web`) |
-| **GitHub Pages** | *Settings → Pages → Source: GitHub Actions* | `.github/workflows/pages.yml` (tests, then deploys `web`) |
 | **Any other host** | Upload the `web/` folder, or the whole repo | the root `index.html` forwards to `web/` |
 
-Live copy: **https://kavach-mu-olive.vercel.app/** (Vercel), mirrored at https://aex0tic.github.io/kavach/ (GitHub Pages). The end-to-end suite passes against both (`node tests/e2e.js https://kavach-mu-olive.vercel.app/`), and run the same command against any new host's link to check it.
+Live copy: **https://kavach-mu-olive.vercel.app/** (Vercel). The end-to-end suite passes against it (`node tests/e2e.js https://kavach-mu-olive.vercel.app/`), and run the same command against any new host's link to check it.
 
 Retrain the model:
 
